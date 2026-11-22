@@ -1,0 +1,27 @@
+version: 2
+
+sources:
+  - name: plaid
+    schema: raw
+    description: Saved Plaid /transactions/sync pages, loaded as text by `amex-pipeline load`.
+    tables:
+      - name: plaid_transaction_events
+        description: One row per added/modified/removed record, in the order Plaid sent them.
+        columns:
+          - name: transaction_id
+            data_tests: [not_null]
+          - name: change_type
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: [added, modified, removed]
+      - name: plaid_accounts
+        columns:
+          - name: account_id
+            data_tests: [not_null, unique]
+
+  - name: labels
+    schema: raw
+    description: Your merchant -> category rules (data/labels/category_rules.csv for real data).
+    tables:
+      - name: category_rules

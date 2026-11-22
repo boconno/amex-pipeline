@@ -1,0 +1,74 @@
+version: 2
+
+models:
+  - name: stg_plaid__transaction_events
+    description: Typed sync events in the order Plaid applied them.
+    columns:
+      - name: event_seq
+        data_tests: [unique, not_null]
+      - name: amount
+        description: Plaid's sign convention - positive is money out (a charge), negative is money in.
+        data_tests:
+          - not_null:
+              config:
+                where: "change_type <> 'removed'"
+
+  - name: stg_plaid__transactions
+    description: Current state of each transaction after replaying added, modified and removed events.
+    columns:
+      - name: transaction_id
+        data_tests: [unique, not_null]
+      - name: purchase_date
+        description: authorized_date (when you bought it), falling back to posted_date.
+        data_tests: [not_null]
+      - name: amount
+        data_tests: [not_null]
+
+  - name: stg_plaid__accounts
+    columns:
+      - name: account_id
+        data_tests: [unique, not_null]
+
+  - name: stg_labels__category_rules
+    columns:
+      - name: rule_id
+        data_tests: [unique, not_null]
+      - name: category
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('spend_categories')
+                field: category
+      - name: match_field
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [merchant_name, description]
+
+unit_tests:
+  - name: latest_event_wins_and_removals_drop
+    model: stg_plaid__transactions
+    given:
+      - input: ref('stg_plaid__transaction_events')
+        rows:
+          - {transaction_id: a, change_type: added, event_seq: 1, amount: 10.00, posted_date: 2026-01-02, authorized_date: 2026-01-01}
+          - {transaction_id: a, change_type: modified, event_seq: 5, amount: 12.50, posted_date: 2026-01-02, authorized_date: 2026-01-01}
+          - {transaction_id: b, change_type: added, event_seq: 2, amount: 20.00, posted_date: 2026-01-03, authorized_date: null}
+          - {transaction_id: c, change_type: added, event_seq: 3, amount: 30.00, posted_date: 2026-01-03, authorized_date: 2026-01-03}
+          - {transaction_id: c, change_type: removed, event_seq: 6, amount: null, posted_date: null, authorized_date: null}
+    expect:
+      rows:
+        - {transaction_id: a, amount: 12.50, purchase_date: 2026-01-01}
+        - {transaction_id: b, amount: 20.00, purchase_date: 2026-01-03}
+
+  - name: re_added_after_removal_is_kept
+    model: stg_plaid__transactions
+    given:
+      - input: ref('stg_plaid__transaction_events')
+        rows:
+          - {transaction_id: a, change_type: added, event_seq: 1, amount: 10.00, posted_date: 2026-01-02}
+          - {transaction_id: a, change_type: removed, event_seq: 2}
+          - {transaction_id: a, change_type: added, event_seq: 3, amount: 11.00, posted_date: 2026-01-02}
+    expect:
+      rows:
+        - {transaction_id: a, amount: 11.00}

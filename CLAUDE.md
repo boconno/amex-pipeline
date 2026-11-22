@@ -1,0 +1,46 @@
+# CLAUDE.md
+
+Guidance for Claude Code in this repository.
+
+## Project
+
+Personal credit card transactions pipeline: Plaid `/transactions/sync` → saved JSON pages →
+DuckDB `raw` → dbt (staging, intermediate, marts) → contract marts for a local analysis
+agent. Modeled on `~/projects/whoop-pipeline`; keep the two consistent. Python 3.13 with uv
+(`uv add`, `uv run`; never `pip install`). src layout: `src/amex_pipeline/`.
+
+## Commands
+
+- Tests: `uv run pytest` · lint: `uv run ruff check . && uv run ruff format --check .`
+- Sample end to end: `uv run amex-pipeline build-sample-db && uv run amex-pipeline dbt --tmp-sample build`
+- Regenerate synthetic data: `uv run amex-pipeline generate-sample` (then commit `sample_data/`)
+
+## Design rules
+
+- **No cross-source joins in dbt.** This project models its own data only. Joins to
+  whoop-pipeline (or anything else) are documented in `docs/relationships.md` and in the
+  contract marts' `meta`, and are done at query time.
+- **Contract marts** (`access_tier: contract`) have enforced dbt contracts. Changing their
+  columns is a breaking change: update `docs/relationships.md` too.
+- **Categories:** your rules → (classifier, phase 3) → Plaid detailed → Plaid primary →
+  `uncategorized`. The taxonomy is `transform/seeds/spend_categories.csv`.
+
+## Security (full version: docs/security.md)
+
+- Develop and test against synthetic data only. Never read `.env*`, `data/`, `*.duckdb`,
+  `*.joblib`, the Plaid CLI's config, or `~/projects/amex-export/exports/`. Don't work
+  around a blocked read. Don't run the `plaid` CLI.
+- The user runs every real-data command. Give the exact command and say which output is
+  safe to paste (names, counts, statuses).
+- Real category rules and labels describe the user's spending: they live in `data/labels/`,
+  never in git. `sample_data/category_rules.csv` is synthetic.
+- Errors and logs: names and counts only, never amounts, dates, merchants, descriptions,
+  IDs or tokens. Raise `PipelineError` subclasses (`errors.py`); `cli.run()` handles the rest.
+- The analysis agent reads contract marts only, read-only, with no network egress. Raw
+  descriptions and merchant names never go into contract marts.
+- Raspberry Pi: follow `~/.claude/CLAUDE.md` and the `pi-security` skill. Own system user
+  `amex`, sandboxed units, nothing bound beyond 127.0.0.1, no work near 09:00
+  America/New_York. Never touch whoop-pipeline's files, user or services.
+- Changes to logging, errors, Dagster assets or deployment need `tests/test_leaks.py`
+  passing plus gitleaks (`uv run pre-commit run --all-files`) before commit. No user
+  names, hostnames, IPs or emails in committed files.

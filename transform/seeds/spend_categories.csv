@@ -1,0 +1,23 @@
+category,category_group,is_spend,description
+groceries,food,true,Supermarkets and grocery stores
+food_delivery,food,true,"Delivery apps (DoorDash, Uber Eats and similar)"
+restaurants,food,true,Sit-down and casual restaurants
+fast_food,food,true,Fast food and quick service
+coffee,food,true,Coffee shops
+alcohol,food,true,Bars and liquor stores
+clothing,shopping,true,Clothing and accessories
+online_shopping,shopping,true,Online marketplaces
+general_shopping,shopping,true,Other retail
+rideshare,transport,true,Taxis and ride shares
+transport_other,transport,true,"Transit, fuel, parking and other transport"
+travel,travel,true,"Flights, hotels and other travel"
+entertainment,leisure,true,"Streaming, events and other entertainment"
+fitness,health,true,Gyms and fitness classes
+health_medical,health,true,Pharmacies and medical
+personal_care,health,true,Personal care services
+home_utilities,home,true,"Rent, utilities and home improvement"
+services,services,true,Other services
+uncategorized,other,true,Spending no rule or Plaid category could place
+card_payment,non_spend,false,Payments to the card
+transfer,non_spend,false,Transfers and other money movement
+fees,non_spend,false,Bank and card fees and interest

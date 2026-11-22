@@ -1,0 +1,336 @@
+{
+ "added": [
+  {
+   "transaction_id": "txn_bZbyVfmkdVjacsG5D5yEeLft",
+   "account_id": "acct_synthetic_0001",
+   "amount": 6.56,
+   "iso_currency_code": "USD",
+   "unofficial_currency_code": null,
+   "date": "2026-10-29",
+   "authorized_date": "2026-10-26",
+   "authorized_datetime": null,
+   "datetime": null,
+   "name": "STARBUCKS STORE 08812",
+   "merchant_name": "Starbucks",
+   "merchant_entity_id": "ent_m2t4vW7vM7FQLvXzLj2td7F9",
+   "pending": false,
+   "pending_transaction_id": "txn_ZqvyCzXLkCHxhTPdup8cgh8H",
+   "payment_channel": "in store",
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_COFFEE",
+    "confidence_level": "MEDIUM"
+   },
+   "transaction_code": null
+  },
+  {
+   "transaction_id": "txn_2XmLmPB3PgJ5cDAcAL4JX2aV",
+   "account_id": "acct_synthetic_0001",
+   "amount": 9.09,
+   "iso_currency_code": "USD",
+   "unofficial_currency_code": null,
+   "date": "2026-10-30",
+   "authorized_date": "2026-10-29",
+   "authorized_datetime": null,
+   "datetime": null,
+   "name": "STARBUCKS STORE 08812",
+   "merchant_name": "Starbucks",
+   "merchant_entity_id": "ent_nRgvxm9wKNBnrRzc7oZDL8AY",
+   "pending": false,
+   "pending_transaction_id": "txn_M6t4FxWEREBYZxpuXtxyevyg",
+   "payment_channel": "in store",
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_COFFEE",
+    "confidence_level": "VERY_HIGH"
+   },
+   "transaction_code": null
+  },
+  {
+   "transaction_id": "txn_FcUWi7imuNLZhh282yCWz7Pe",
+   "account_id": "acct_synthetic_0001",
+   "amount": 260,
+   "iso_currency_code": "USD",
+   "unofficial_currency_code": null,
+   "date": "2026-10-30",
+   "authorized_date": "2026-10-28",
+   "authorized_datetime": null,
+   "datetime": null,
+   "name": "EQUINOX #118",
+   "merchant_name": "Equinox",
+   "merchant_entity_id": "ent_5er8DxAvd97xdNe8Z7QDTkBD",
+   "pending": false,
+   "pending_transaction_id": "txn_y92QBzCBaAYbDvBqNpKW8aQz",
+   "payment_channel": "in store",
+   "personal_finance_category": {
+    "primary": "PERSONAL_CARE",
+    "detailed": "PERSONAL_CARE_GYMS_AND_FITNESS_CENTERS",
+    "confidence_level": "HIGH"
+   },
+   "transaction_code": null
+  },
+  {
+   "transaction_id": "txn_HJZRZReXj2vcHCVd3N35DdsC",
+   "account_id": "acct_synthetic_0001",
+   "amount": 260,
+   "iso_currency_code": "USD",
+   "unofficial_currency_code": null,
+   "date": "2026-10-30",
+   "authorized_date": "2026-10-27",
+   "authorized_datetime": null,
+   "datetime": null,
+   "name": "EQUINOX #118",
+   "merchant_name": "Equinox",
+   "merchant_entity_id": "ent_ADbHudi2HgWhVa8kvjhtJjbB",
+   "pending": false,
+   "pending_transaction_id": null,
+   "payment_channel": "in store",
+   "personal_finance_category": {
+    "primary": "PERSONAL_CARE",
+    "detailed": "PERSONAL_CARE_GYMS_AND_FITNESS_CENTERS",
+    "confidence_level": "HIGH"
+   },
+   "transaction_code": null
+  },
+  {
+   "transaction_id": "txn_JR62eRbHwVCAjz6HbqXkaBgo",
+   "account_id": "acct_synthetic_0001",
+   "amount": 67.6,
+   "iso_currency_code": "USD",
+   "unofficial_currency_code": null,
+   "date": "2026-10-30",
+   "authorized_date": "2026-10-29",
+   "authorized_datetime": null,
+   "datetime": null,
+   "name": "CORNER TAP NYC",
+   "merchant_name": "The Corner Tap",
+   "merchant_entity_id": "ent_A2cN7jXvSeuHBiDWJGH37oLD",
+   "pending": false,
+   "pending_transaction_id": null,
+   "payment_channel": "in store",
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_BEER_WINE_AND_LIQUOR",
+    "confidence_level": "HIGH"
+   },
+   "transaction_code": null
+  },
+  {
+   "transaction_id": "txn_wSRzVsuepR22LPVnp5BGiQER",
+   "account_id": "acct_synthetic_0001",
+   "amount": 51.53,
+   "iso_currency_code": "USD",
+   "unofficial_currency_code": null,
+   "date": "2026-10-30",
+   "authorized_date": "2026-10-29",
+   "authorized_datetime": null,
+   "datetime": null,
+   "name": "DD *DOORDASH SWEETGREEN",
+   "merchant_name": "DoorDash",
+   "merchant_entity_id": "ent_7pjDAPQY9VzZmuhMh9YRY5cn",
+   "pending": false,
+   "pending_transaction_id": null,
+   "payment_channel": "online",
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT",
+    "confidence_level": "HIGH"
+   },
+   "transaction_code": null
+  },
+  {
+   "transaction_id": "txn_6XQHAGEMZ98a4KJ72cNdcgBg",
+   "account_id": "acct_synthetic_0001",
+   "amount": 4.87,
+   "iso_currency_code": "USD",
+   "unofficial_currency_code": null,
+   "date": "2026-10-31",
+   "authorized_date": "2026-10-31",
+   "authorized_datetime": null,
+   "datetime": null,
+   "name": "STARBUCKS STORE 08812",
+   "merchant_name": "Starbucks",
+   "merchant_entity_id": "ent_hXgFRepXk887NfSjW6uJYUmc",
+   "pending": false,
+   "pending_transaction_id": null,
+   "payment_channel": "in store",
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_COFFEE",
+    "confidence_level": "MEDIUM"
+   },
+   "transaction_code": null
+  },
+  {
+   "transaction_id": "txn_FHjo6YR8RRcRHn4jso3cCa22",
+   "account_id": "acct_synthetic_0001",
+   "amount": 4.73,
+   "iso_currency_code": "USD",
+   "unofficial_currency_code": null,
+   "date": "2026-10-31",
+   "authorized_date": "2026-10-28",
+   "authorized_datetime": null,
+   "datetime": null,
+   "name": "STARBUCKS STORE 08812",
+   "merchant_name": "Starbucks",
+   "merchant_entity_id": "ent_6GGDLAG57F9wzi9AmFRunaAn",
+   "pending": false,
+   "pending_transaction_id": null,
+   "payment_channel": "in store",
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_COFFEE",
+    "confidence_level": "HIGH"
+   },
+   "transaction_code": null
+  },
+  {
+   "transaction_id": "txn_ANFppFDgZgBFSSSkCijikMZW",
+   "account_id": "acct_synthetic_0001",
+   "amount": 41.12,
+   "iso_currency_code": "USD",
+   "unofficial_currency_code": null,
+   "date": "2026-11-01",
+   "authorized_date": "2026-10-31",
+   "authorized_datetime": null,
+   "datetime": null,
+   "name": "DD *DOORDASH SWEETGREEN",
+   "merchant_name": "DoorDash",
+   "merchant_entity_id": "ent_CQx49hirvLxpgNj2WW5vsgLF",
+   "pending": false,
+   "pending_transaction_id": null,
+   "payment_channel": "online",
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT",
+    "confidence_level": "HIGH"
+   },
+   "transaction_code": null
+  },
+  {
+   "transaction_id": "txn_qzYqvcQ8uMjQeznoFS5mMaoa",
+   "account_id": "acct_synthetic_0001",
+   "amount": 49.79,
+   "iso_currency_code": "USD",
+   "unofficial_currency_code": null,
+   "date": "2026-11-01",
+   "authorized_date": "2026-10-30",
+   "authorized_datetime": null,
+   "datetime": null,
+   "name": "AMZN Mktp US*2K4",
+   "merchant_name": "Amazon",
+   "merchant_entity_id": "ent_gsSMGh3fTWkRdxmihV6x8BG8",
+   "pending": false,
+   "pending_transaction_id": null,
+   "payment_channel": "online",
+   "personal_finance_category": {
+    "primary": "GENERAL_MERCHANDISE",
+    "detailed": "GENERAL_MERCHANDISE_ONLINE_MARKETPLACES",
+    "confidence_level": "HIGH"
+   },
+   "transaction_code": null
+  },
+  {
+   "transaction_id": "txn_zdRSYvRNcJWkFEYkiAjYkmEG",
+   "account_id": "acct_synthetic_0001",
+   "amount": 54.76,
+   "iso_currency_code": "USD",
+   "unofficial_currency_code": null,
+   "date": "2026-11-01",
+   "authorized_date": "2026-10-31",
+   "authorized_datetime": null,
+   "datetime": null,
+   "name": "UBER *EATS PENDING",
+   "merchant_name": "Uber Eats",
+   "merchant_entity_id": "ent_hCYqDkLgfCfRZE5wZPHKQSgb",
+   "pending": false,
+   "pending_transaction_id": null,
+   "payment_channel": "online",
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_FAST_FOOD",
+    "confidence_level": "HIGH"
+   },
+   "transaction_code": null
+  },
+  {
+   "transaction_id": "txn_vptSimp5Xbot6oYnPXr3RHvn",
+   "account_id": "acct_synthetic_0001",
+   "amount": 173.06,
+   "iso_currency_code": "USD",
+   "unofficial_currency_code": null,
+   "date": "2026-11-02",
+   "authorized_date": "2026-10-30",
+   "authorized_datetime": null,
+   "datetime": null,
+   "name": "WHOLEFDS MKT #10234",
+   "merchant_name": "Whole Foods Market",
+   "merchant_entity_id": "ent_JBUS7f5mnmrMXQM9UorkvbnN",
+   "pending": false,
+   "pending_transaction_id": null,
+   "payment_channel": "in store",
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_GROCERIES",
+    "confidence_level": "MEDIUM"
+   },
+   "transaction_code": null
+  }
+ ],
+ "modified": [
+  {
+   "transaction_id": "txn_eGtGZCYK6Bp9eVfiMDmEYxTC",
+   "account_id": "acct_synthetic_0001",
+   "amount": 127.98,
+   "iso_currency_code": "USD",
+   "unofficial_currency_code": null,
+   "date": "2026-07-12",
+   "authorized_date": "2026-07-09",
+   "authorized_datetime": null,
+   "datetime": null,
+   "name": "WHOLEFDS MKT #10234",
+   "merchant_name": "Whole Foods Market",
+   "merchant_entity_id": "ent_ekxnVxk6AH9FyeCuKspXVrLp",
+   "pending": false,
+   "pending_transaction_id": null,
+   "payment_channel": "in store",
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_GROCERIES",
+    "confidence_level": "VERY_HIGH"
+   },
+   "transaction_code": null
+  }
+ ],
+ "removed": [
+  {
+   "transaction_id": "txn_ZqvyCzXLkCHxhTPdup8cgh8H",
+   "account_id": "acct_synthetic_0001"
+  },
+  {
+   "transaction_id": "txn_M6t4FxWEREBYZxpuXtxyevyg",
+   "account_id": "acct_synthetic_0001"
+  },
+  {
+   "transaction_id": "txn_y92QBzCBaAYbDvBqNpKW8aQz",
+   "account_id": "acct_synthetic_0001"
+  },
+  {
+   "transaction_id": "txn_8M2GTKZynCHr6fKzCb6pJwaR",
+   "account_id": "acct_synthetic_0001"
+  }
+ ],
+ "next_cursor": "synthetic-cursor-b-1",
+ "has_more": false,
+ "transactions_update_status": "HISTORICAL_UPDATE_COMPLETE",
+ "accounts": [
+  {
+   "account_id": "acct_synthetic_0001",
+   "name": "Synthetic Rewards Card",
+   "official_name": "Synthetic Rewards Card",
+   "mask": "0000",
+   "type": "credit",
+   "subtype": "credit card"
+  }
+ ]
+}

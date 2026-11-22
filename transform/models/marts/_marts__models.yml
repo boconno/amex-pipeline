@@ -1,0 +1,101 @@
+version: 2
+
+models:
+  - name: fct_transactions
+    description: >
+      PRIVATE. Every current transaction with its category, including Plaid's raw
+      description and merchant name. Not part of the analysis contract: the agent must
+      not read this table (its text fields are written by third parties).
+    meta:
+      access_tier: private
+    columns:
+      - name: transaction_id
+        data_tests: [unique, not_null]
+      - name: category
+        data_tests: [not_null]
+
+  - name: fct_daily_spend_by_category
+    description: >
+      CONTRACT. Daily spending per category of yours, dense (every day x every spending
+      category, zeros included) between the first and last posted purchase. Posted
+      transactions only; card payments, transfers and fees excluded; refunds net
+      against their category. See docs/relationships.md for joining to other sources.
+    config:
+      contract:
+        enforced: true
+    meta:
+      access_tier: contract
+      grain: [spend_date, category]
+      join_keys:
+        spend_date:
+          kind: local_calendar_date
+          meaning: Day the purchase was made (authorized_date), not the day it posted.
+          time_of_day: unknown (card issuers rarely send it)
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [spend_date, category]
+    columns:
+      - name: spend_date
+        data_type: date
+        constraints: [{type: not_null}]
+      - name: category
+        data_type: varchar
+        description: One of reference.spend_categories where is_spend.
+        constraints: [{type: not_null}]
+      - name: category_group
+        data_type: varchar
+        description: Coarser group (food, shopping, transport, ...).
+      - name: purchase_count
+        data_type: integer
+        description: Number of purchases (positive amounts). Often a better behavior signal than dollars.
+        data_tests:
+          - non_negative
+      - name: gross_spend
+        data_type: decimal(12,2)
+        description: Sum of purchases, USD.
+        data_tests:
+          - non_negative
+      - name: refunds
+        data_type: decimal(12,2)
+        description: Sum of refunds, USD, as a positive number.
+        data_tests:
+          - non_negative
+      - name: net_spend
+        data_type: decimal(12,2)
+        description: gross_spend - refunds. Can be negative on a day with a large refund.
+
+  - name: fct_daily_spend_by_merchant
+    description: >
+      CONTRACT. Daily spending at merchants named by your rules (canonical names only,
+      never raw statement text). Sparse: a missing row means no posted transaction there
+      that day, i.e. zero.
+    config:
+      contract:
+        enforced: true
+    meta:
+      access_tier: contract
+      grain: [spend_date, canonical_merchant]
+      join_keys:
+        spend_date:
+          kind: local_calendar_date
+          meaning: Day the purchase was made (authorized_date), not the day it posted.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [spend_date, canonical_merchant]
+    columns:
+      - name: spend_date
+        data_type: date
+        constraints: [{type: not_null}]
+      - name: canonical_merchant
+        data_type: varchar
+        constraints: [{type: not_null}]
+      - name: category
+        data_type: varchar
+      - name: purchase_count
+        data_type: integer
+        data_tests:
+          - non_negative
+      - name: net_spend
+        data_type: decimal(12,2)

@@ -1,0 +1,9 @@
+# No secrets here: the database path comes from AMEX_DUCKDB_PATH,
+# which `uv run amex-pipeline dbt ...` sets for you.
+amex:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      path: "{{ env_var('AMEX_DUCKDB_PATH') }}"
+      threads: 4

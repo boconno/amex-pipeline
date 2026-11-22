@@ -1,0 +1,113 @@
+version: 2
+
+models:
+  - name: int_transactions_categorized
+    description: Current transactions (pending ones dropped once posted) with your category.
+    columns:
+      - name: transaction_id
+        data_tests: [unique, not_null]
+      - name: category
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('spend_categories')
+                field: category
+      - name: category_source
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [rule, plaid_detailed, plaid_primary, none]
+      - name: is_spend
+        data_tests: [not_null]
+    data_tests:
+      # Warns (doesn't fail) when more than 10% of spending has no category, so you know
+      # to add rules. Reports a count only.
+      - uncategorized_share:
+          config:
+            severity: warn
+
+unit_tests:
+  - name: rules_beat_plaid_and_lowest_priority_wins
+    model: int_transactions_categorized
+    given:
+      - input: ref('stg_plaid__transactions')
+        rows:
+          - {transaction_id: t1, merchant_name: DoorDash, description: DD *DOORDASH SWEETGREEN, pfc_primary: FOOD_AND_DRINK, pfc_detailed: FOOD_AND_DRINK_RESTAURANT, pending_transaction_id: null}
+          - {transaction_id: t2, merchant_name: null, description: UBER *EATS PENDING, pfc_primary: FOOD_AND_DRINK, pfc_detailed: FOOD_AND_DRINK_FAST_FOOD, pending_transaction_id: null}
+      - input: ref('stg_labels__category_rules')
+        rows:
+          - {rule_id: 1, match_field: merchant_name, pattern: doordash, category: food_delivery, canonical_merchant: DoorDash}
+          - {rule_id: 2, match_field: description, pattern: uber *eats, category: food_delivery, canonical_merchant: Uber Eats}
+          - {rule_id: 3, match_field: description, pattern: doordash, category: restaurants, canonical_merchant: Wrong}
+      - input: ref('pfc_category_map')
+        format: csv
+        rows: |
+          pfc_code,category
+          FOOD_AND_DRINK_RESTAURANT,restaurants
+          FOOD_AND_DRINK_FAST_FOOD,fast_food
+      - input: ref('spend_categories')
+        format: csv
+        rows: |
+          category,category_group,is_spend,description
+          food_delivery,food,true,x
+          restaurants,food,true,x
+          fast_food,food,true,x
+    expect:
+      rows:
+        - {transaction_id: t1, category: food_delivery, category_source: rule, canonical_merchant: DoorDash}
+        - {transaction_id: t2, category: food_delivery, category_source: rule, canonical_merchant: Uber Eats}
+
+  - name: falls_back_to_plaid_detailed_then_primary_then_none
+    model: int_transactions_categorized
+    given:
+      - input: ref('stg_plaid__transactions')
+        rows:
+          - {transaction_id: d, merchant_name: Starbucks, description: STARBUCKS, pfc_primary: FOOD_AND_DRINK, pfc_detailed: FOOD_AND_DRINK_COFFEE, pending_transaction_id: null}
+          - {transaction_id: p, merchant_name: Some Diner, description: DINER, pfc_primary: FOOD_AND_DRINK, pfc_detailed: FOOD_AND_DRINK_SOMETHING_NEW, pending_transaction_id: null}
+          - {transaction_id: n, merchant_name: null, description: SQ *ACME, pfc_primary: SOMETHING_ELSE, pfc_detailed: SOMETHING_ELSE_OTHER, pending_transaction_id: null}
+      - input: ref('stg_labels__category_rules')
+        rows: []
+      - input: ref('pfc_category_map')
+        format: csv
+        rows: |
+          pfc_code,category
+          FOOD_AND_DRINK_COFFEE,coffee
+          FOOD_AND_DRINK,restaurants
+      - input: ref('spend_categories')
+        format: csv
+        rows: |
+          category,category_group,is_spend,description
+          coffee,food,true,x
+          restaurants,food,true,x
+          uncategorized,other,true,x
+    expect:
+      rows:
+        - {transaction_id: d, category: coffee, category_source: plaid_detailed}
+        - {transaction_id: p, category: restaurants, category_source: plaid_primary}
+        - {transaction_id: n, category: uncategorized, category_source: none}
+
+  - name: pending_dropped_once_posted
+    model: int_transactions_categorized
+    given:
+      - input: ref('stg_plaid__transactions')
+        rows:
+          - {transaction_id: pend1, is_pending: true, pending_transaction_id: null, pfc_primary: FOOD_AND_DRINK}
+          - {transaction_id: post1, is_pending: false, pending_transaction_id: pend1, pfc_primary: FOOD_AND_DRINK}
+          - {transaction_id: pend2, is_pending: true, pending_transaction_id: null, pfc_primary: FOOD_AND_DRINK}
+      - input: ref('stg_labels__category_rules')
+        rows: []
+      - input: ref('pfc_category_map')
+        format: csv
+        rows: |
+          pfc_code,category
+          FOOD_AND_DRINK,restaurants
+      - input: ref('spend_categories')
+        format: csv
+        rows: |
+          category,category_group,is_spend,description
+          restaurants,food,true,x
+    expect:
+      rows:
+        - {transaction_id: post1}
+        - {transaction_id: pend2}

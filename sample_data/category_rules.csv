@@ -1,0 +1,9 @@
+priority,match_field,pattern,category,canonical_merchant
+10,merchant_name,doordash,food_delivery,DoorDash
+10,merchant_name,uber eats,food_delivery,Uber Eats
+10,description,uber *eats,food_delivery,Uber Eats
+20,merchant_name,whole foods,groceries,Whole Foods Market
+20,merchant_name,trader joe,groceries,Trader Joe's
+30,merchant_name,uniqlo,clothing,Uniqlo
+30,merchant_name,zara,clothing,Zara
+40,merchant_name,equinox,fitness,Equinox

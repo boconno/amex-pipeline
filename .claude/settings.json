@@ -1,0 +1,26 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
+      "Read(~/.config/gh/**)",
+      "Read(./data/**)",
+      "Read(./**/*.duckdb)",
+      "Read(./**/*.parquet)",
+      "Read(**/token.json)",
+      "Read(**/secrets.env)",
+      "Read(~/Downloads/**)",
+      "Bash(ssh:*)",
+      "Bash(scp:*)",
+      "Bash(sftp:*)",
+      "Bash(rsync:*)",
+      "Read(./**/*.joblib)",
+      "Read(~/projects/amex-export/exports/**)",
+      "Read(~/.config/plaid/**)",
+      "Read(~/Library/Application Support/plaid/**)",
+      "Bash(plaid:*)"
+    ]
+  }
+}

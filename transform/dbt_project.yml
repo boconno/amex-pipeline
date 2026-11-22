@@ -1,0 +1,38 @@
+name: amex
+version: "1.0.0"
+config-version: 2
+profile: amex
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+clean-targets: ["target", "logs"]
+
+flags:
+  send_anonymous_usage_stats: false
+  version_check: false
+
+models:
+  amex:
+    staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
+      +schema: intermediate
+      +materialized: view
+    marts:
+      +schema: marts
+      +materialized: table
+
+seeds:
+  amex:
+    +schema: reference
+    spend_categories:
+      +column_types:
+        is_spend: boolean
+
+data_tests:
+  amex:
+    # Never copy failing rows into tables; failures report counts only.
+    +store_failures: false

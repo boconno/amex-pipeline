@@ -1,0 +1,41 @@
+# Python / uv
+.venv/
+__pycache__/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Local data (real transactions, labels, trained models)
+# Synthetic sample data belongs in sample_data/ (committed)
+/data/
+*.duckdb
+*.parquet
+*.joblib
+*.pkl
+
+# Claude Code personal settings
+.claude/settings.local.json
+
+# Tool caches
+.ruff_cache/
+.pytest_cache/
+
+# CSV and JSON are ignored everywhere except the synthetic sample data and dbt seeds,
+# so a real export dropped anywhere in the repo can't be committed by accident.
+*.csv
+!/sample_data/*.csv
+!/transform/seeds/*.csv
+*.json
+!/sample_data/plaid/sync/*.json
+!/.claude/settings.json
+*.xlsx
+
+# dbt build output
+/transform/target/
+/transform/logs/
+/transform/dbt_packages/
+.user.yml
+
+.DS_Store
