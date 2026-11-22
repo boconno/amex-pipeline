@@ -1,0 +1,56 @@
+# Dagster's daemon: runs the daily schedule (and its retries).
+# Installed to /etc/systemd/system/ by setup.sh.
+[Unit]
+Description=amex-pipeline: Dagster daemon (daily schedule)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=amex
+Group=amex
+WorkingDirectory=/opt/amex-pipeline
+EnvironmentFile=/etc/amex-pipeline/settings.env
+EnvironmentFile=/etc/amex-pipeline/secrets.env
+# Rewrites data/dagster/dagster.yaml (telemetry off, values-free event logs).
+ExecStartPre=/opt/amex-pipeline/.venv/bin/python -m amex_pipeline.orchestration.home
+ExecStart=/opt/amex-pipeline/.venv/bin/dagster-daemon run --module-name amex_pipeline.orchestration.definitions
+Restart=on-failure
+RestartSec=30
+
+# Private state folder for the Plaid access token: /var/lib/amex-pipeline, owner-only.
+StateDirectory=amex-pipeline
+StateDirectoryMode=0700
+UMask=0077
+
+# Shared Pi (4 GB, also runs whoop-pipeline): cap memory and yield the CPU, so a large
+# sync or dbt run can't push whoop's services out.
+MemoryHigh=700M
+MemoryMax=1G
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+
+# Sandboxing: read-only system and code, writes only to the pipeline's own folders.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/opt/amex-pipeline/data /opt/amex-pipeline/transform/target
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

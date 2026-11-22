@@ -1,0 +1,55 @@
+# Dagster's web UI. Listens on the Pi itself only (127.0.0.1): it has no login, so
+# reach it from your Mac through an SSH tunnel, never over the network.
+# Installed to /etc/systemd/system/ by setup.sh but not enabled: start it when you
+# need it (sudo systemctl start amex-dagster-web) and stop it after, to save memory.
+# Port 3001, because whoop-pipeline's UI uses 3000.
+[Unit]
+Description=amex-pipeline: Dagster web UI (localhost only)
+After=amex-dagster-daemon.service
+
+[Service]
+Type=simple
+User=amex
+Group=amex
+WorkingDirectory=/opt/amex-pipeline
+EnvironmentFile=/etc/amex-pipeline/settings.env
+EnvironmentFile=/etc/amex-pipeline/secrets.env
+ExecStart=/opt/amex-pipeline/.venv/bin/dagster-webserver --host 127.0.0.1 --port 3001 --module-name amex_pipeline.orchestration.definitions
+Restart=on-failure
+RestartSec=30
+
+StateDirectory=amex-pipeline
+StateDirectoryMode=0700
+UMask=0077
+
+# Shared Pi (4 GB, also runs whoop-pipeline): cap memory and yield the CPU, so a large
+# sync or dbt run can't push whoop's services out.
+MemoryHigh=700M
+MemoryMax=1G
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+
+# Same sandbox as the daemon: runs started from the UI run inside this service.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/opt/amex-pipeline/data /opt/amex-pipeline/transform/target
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

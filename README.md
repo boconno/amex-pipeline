@@ -41,5 +41,5 @@ AMEX_SOURCE=real uv run --env-file .env amex-pipeline ui   # Dagster on 127.0.0.
 1. ✅ Guardrails, synthetic data, loader, dbt models, unit and leak tests
 2. ✅ Plaid fetch (`/transactions/sync` with a saved cursor; token in Keychain or a 0600 file) and Dagster assets (daily at 13:00 America/New_York, off by default)
 3. Per-transaction classifier (scikit-learn, local) between rules and Plaid's category
-4. Raspberry Pi deployment (own `amex` user, sandboxed systemd, away from 09:00)
+4. ✅ Raspberry Pi deployment (`deploy/raspberry-pi/`: own `amex` user, sandboxed systemd, 1 GB cap, 13:00)
 5. Read-only snapshots and the local analysis agent

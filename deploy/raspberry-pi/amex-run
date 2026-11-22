@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Run one amex-pipeline command as the service user, with the services' settings,
+# secrets and sandbox, e.g.:  sudo amex-run auth set-token
+#                             sudo amex-run fetch
+# Installed to /usr/local/bin/ by setup.sh. Needs sudo because only root can read
+# /etc/amex-pipeline/secrets.env.
+set -euo pipefail
+
+exec systemd-run --quiet --pty --wait --collect \
+  --uid=amex --gid=amex \
+  --working-directory=/opt/amex-pipeline \
+  -p EnvironmentFile=/etc/amex-pipeline/settings.env \
+  -p EnvironmentFile=/etc/amex-pipeline/secrets.env \
+  -p StateDirectory=amex-pipeline \
+  -p StateDirectoryMode=0700 \
+  -p UMask=0077 \
+  -p MemoryMax=1G \
+  -p Nice=10 \
+  -p NoNewPrivileges=yes \
+  -p ProtectSystem=strict \
+  -p "ReadWritePaths=/opt/amex-pipeline/data /opt/amex-pipeline/transform/target" \
+  -p ProtectHome=yes \
+  -p PrivateTmp=yes \
+  -p PrivateDevices=yes \
+  -p CapabilityBoundingSet= \
+  /opt/amex-pipeline/.venv/bin/amex-pipeline "$@"
