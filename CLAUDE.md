@@ -9,6 +9,11 @@ DuckDB `raw` → dbt (staging, intermediate, marts) → contract marts for a loc
 agent. Modeled on `~/projects/whoop-pipeline`; keep the two consistent. Python 3.13 with uv
 (`uv add`, `uv run`; never `pip install`). src layout: `src/amex_pipeline/`.
 
+## Status
+
+Read `docs/status.md` first: what's done, what's deployed on the Pi, and what's next.
+Update it when a phase finishes or the deployment changes.
+
 ## Commands
 
 - Tests: `uv run pytest` · lint: `uv run ruff check . && uv run ruff format --check .`

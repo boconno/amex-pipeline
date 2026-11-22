@@ -1,0 +1,93 @@
+# Project status
+
+Last updated: 2026-11-22. Read this first when resuming work. Design background:
+`docs/security.md` (threat model) and `docs/relationships.md` (how to join to other sources).
+
+## Goal
+
+Find patterns between WHOOP outcomes (sleep, recovery, strain, workouts) and kinds of card
+spending (groceries, food delivery, clothing, ...). Each source has its own pipeline
+and documented contract marts. A local open-source model will do the analysis, reading
+those marts read-only. There are no cross-source joins in dbt.
+
+## Done
+
+| Phase | What | Commit |
+|---|---|---|
+| 1 | Guardrails (gitignore, gitleaks, CI, Claude deny rules), seeded synthetic Plaid data, loader, dbt staging → intermediate → marts, contract marts with enforced contracts, dbt unit tests, leak tests | `db0ecc2` |
+| 2 | Plaid client + cursor-based `/transactions/sync` (atomic page saves, mutation restarts), token in Keychain or 0600 file, `auth` commands, Dagster assets, quiet dbt, daily schedule | `db0ecc2` |
+| 4 | Raspberry Pi deployment: `amex` user, sandboxed units, 1 GB cap, UI on demand at 127.0.0.1:3001, `amex-run`, bundle-based updates, deploy tests | `bfa94d5` |
+
+## Deployed state (Raspberry Pi)
+
+- Running commit `bfa94d5` (deployed 2026-11-22). Later commits that change only docs
+  don't need a redeploy.
+- `amex-dagster-daemon` is enabled and running. The `amex_daily_schedule` is **on**:
+  13:00 America/New_York (whoop-pipeline runs at 09:00).
+- `amex-dagster-web` is installed but stopped. Start it when needed and reach it through
+  an SSH tunnel to `127.0.0.1:3001`.
+- First real sync: 1 page, 290 transactions (Plaid's default ~90 days), `dbt build`
+  PASS=48 WARN=0 ERROR=0.
+- Checks at deploy time: `systemd-analyze security` exposure **3.0 OK**, `verify` clean,
+  `ufw` unchanged (SSH and mDNS from the home network only), whoop-pipeline services
+  still active.
+- **Plaid:** Trial plan, one Production Item (American Express, `ins_10`), products
+  `transactions` and `liabilities`. The CLI showed 1 of 20 Item adds used, though Plaid's
+  docs say 10. Linking again or removing an Item uses up a slot.
+- **The access token exists only on the Pi**, at `/var/lib/amex-pipeline/access_token`.
+  The Mac's Plaid CLI config was deleted. Older Time Machine backups may still hold that
+  file (risk accepted).
+- **Plaid client ID and secret:** only in `/etc/amex-pipeline/secrets.env` on the Pi.
+- **Category rules:** still the generic starter rules, at
+  `/opt/amex-pipeline/data/labels/category_rules.csv` on the Pi.
+
+## Next
+
+### Phase 3: categorization quality
+1. **Rules review command:** a command run on the Pi (`sudo amex-run review`) that shows
+   the **user** their top uncategorized or Plaid-only merchants with counts, so they can
+   write rules with `sudo -e .../category_rules.csv`. It shows real merchant names, so it
+   must say it's not for pasting, and it must never log.
+2. **Classifier:** scikit-learn (TF-IDF on merchant name and description, plus Plaid
+   category and amount band, then logistic regression), trained locally on rule-labeled
+   rows. It runs as a Dagster Python asset that writes `transaction_predictions` (label,
+   confidence, model version). In `int_transactions_categorized` it sits between the
+   rules and the Plaid fallbacks, with a confidence threshold below which a row becomes
+   `needs_review`. The model file goes in `data/models/` and is treated as sensitive.
+3. **Idle CPU:** both Dagster daemons on the Pi idle at about 16–17% of one core
+   (whoop's too). Likely cause, not confirmed: each code-server reload re-parses the dbt
+   project. Fix: parse at deploy time and load the saved `manifest.json` in
+   `orchestration/dbt.py`. Make the same change in whoop-pipeline in its own session.
+4. **Small fix:** the missing-credentials hint says to use `.env`. On the Pi it should
+   point to `/etc/amex-pipeline/secrets.env`.
+
+### Phase 5: analysis agent
+- It reads only the contract marts (`fct_daily_spend_by_category`,
+  `fct_daily_spend_by_merchant`) and whoop's day-level marts, read-only (a read-only
+  DuckDB connection or Parquet snapshots).
+- No network egress (model server on 127.0.0.1), and no write, shell or web tools.
+- Raw descriptions never reach it. Only canonical merchant names from your rules do.
+- Where it runs is still open. The 4 GB Pi is probably too small for a useful model next
+  to both pipelines, so the likely answer is the Mac, reading read-only snapshots pulled
+  from the Pi.
+- whoop-pipeline will need its own documented contract marts. Its `fct_cycles.cycle_date`
+  is the wake-up date; see `docs/relationships.md`.
+
+### Later / optional
+- One-time CSV backfill of older history from Amex's website (deferred: API data only for
+  now). The plan was a second staging source, joined to Plaid data at a cutover date.
+- Step count isn't in either source (WHOOP's API doesn't expose it here). It would need
+  another source, such as Apple Health.
+- If the Trial ends or a paid plan is chosen, `liabilities` on the Item would also be
+  billed. Only `transactions` is needed.
+
+## Lessons from the first deployment
+
+- Make the git bundle only after committing, and check with
+  `git bundle list-heads <bundle>` on the Pi before cloning.
+- Git refuses root-owned repos for normal users ("dubious ownership"). Use `sudo git -C
+  /opt/amex-pipeline ...` rather than adding a `safe.directory` exception.
+- Paste one command at a time before a hidden prompt (`auth set-token`). Later lines can
+  be read as the prompt's input.
+- `plaid logout` doesn't delete linked Items or tokens from the CLI config, and its
+  warning suggests `plaid item remove`. **Never run that:** it would kill the Pi's token.
