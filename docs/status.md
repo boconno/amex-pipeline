@@ -20,7 +20,7 @@ those marts read-only. There are no cross-source joins in dbt.
 
 ## Deployed state (Raspberry Pi)
 
-- Running commit `bfa94d5` (deployed 2026-11-22). Later commits that change only docs
+- Running commit `696695f` (deployed 2026-12-04; first deployed `bfa94d5` on 2026-11-22). Later commits that change only docs
   don't need a redeploy.
 - `amex-dagster-daemon` is enabled and running. The `amex_daily_schedule` is **on**:
   13:00 America/New_York (whoop-pipeline runs at 09:00).
@@ -41,12 +41,15 @@ those marts read-only. There are no cross-source joins in dbt.
 - **Category rules:** still the generic starter rules, at
   `/opt/amex-pipeline/data/labels/category_rules.csv` on the Pi.
 
-## In progress: pipeline-monitor status file (2026-12-04)
+## pipeline-monitor status file (deployed 2026-12-04)
 
-Not deployed yet. Run-status sensors write a values-free status file for the
-`~/projects/pipeline-monitor` dashboard (`orchestration/status.py`, `AMEX_STATUS_DIR` in
-`settings.env`, an optional `ReadWritePaths` in both units). Deploy order: pipeline-monitor's
-`setup.sh` first, then this repo's `update.sh`. See the README's "pipeline-monitor" section.
+Run-status sensors write a values-free status file for the `~/projects/pipeline-monitor`
+dashboard (`orchestration/status.py`, `AMEX_STATUS_DIR` in `settings.env`, an optional
+`ReadWritePaths` in both units). Deployed with commit `696695f`: daemon running, no errors
+after restart, `systemd-analyze security` still **3.0 OK**. The first file appears after
+the next daily run. Deploy order for changes: pipeline-monitor's `setup.sh` first, then
+this repo's `update.sh` (see the deploy README's "pipeline-monitor" section).
+Watch: the sensors' effect on the daemon's idle CPU (the dashboard's amex page shows it).
 
 ## Next
 
