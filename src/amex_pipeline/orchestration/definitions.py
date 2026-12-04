@@ -12,6 +12,7 @@ from amex_pipeline.orchestration.assets import RULES_FILE, plaid_sync_pages, raw
 from amex_pipeline.orchestration.dbt import amex_dbt
 from amex_pipeline.orchestration.resources import AmexData
 from amex_pipeline.orchestration.schedule import daily_job, daily_schedule
+from amex_pipeline.orchestration.status import STATUS_SENSORS
 
 ALL_ASSETS = [RULES_FILE, plaid_sync_pages, raw_tables, amex_dbt]
 
@@ -19,6 +20,7 @@ defs = Definitions(
     assets=ALL_ASSETS,
     jobs=[daily_job],
     schedules=[daily_schedule],
+    sensors=STATUS_SENSORS,
     resources={"amex": AmexData(source=config.current_source())},
     executor=in_process_executor,
 )

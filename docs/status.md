@@ -41,6 +41,13 @@ those marts read-only. There are no cross-source joins in dbt.
 - **Category rules:** still the generic starter rules, at
   `/opt/amex-pipeline/data/labels/category_rules.csv` on the Pi.
 
+## In progress: pipeline-monitor status file (2026-12-04)
+
+Not deployed yet. Run-status sensors write a values-free status file for the
+`~/projects/pipeline-monitor` dashboard (`orchestration/status.py`, `AMEX_STATUS_DIR` in
+`settings.env`, an optional `ReadWritePaths` in both units). Deploy order: pipeline-monitor's
+`setup.sh` first, then this repo's `update.sh`. See the README's "pipeline-monitor" section.
+
 ## Next
 
 ### Phase 3: categorization quality

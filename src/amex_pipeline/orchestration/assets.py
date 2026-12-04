@@ -43,9 +43,12 @@ def safe_errors() -> Iterator[None]:
         raise  # Dagster's own errors name assets and steps, never data
     except PipelineError as err:
         hint = f" (hint: {err.hint})" if err.hint else ""
+        metadata = {"exit_code": err.exit_code}
+        if code := getattr(err, "error_code", None):
+            metadata["plaid_error_code"] = code  # a Plaid code like ITEM_LOGIN_REQUIRED
         raise Failure(
             err.message + hint,
-            metadata={"exit_code": err.exit_code},
+            metadata=metadata,
             allow_retries=err.exit_code not in NO_RETRY_EXIT_CODES,
         ) from None
     except Exception as err:

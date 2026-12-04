@@ -17,6 +17,7 @@ unattended-upgrades). This guide opens no ports and adds no firewall rules.
 | Plaid access token | `/var/lib/amex-pipeline/access_token` | the `amex` user only (0600) |
 | Plaid client ID and secret | `/etc/amex-pipeline/secrets.env` | root only (0600); systemd hands them to the service |
 | Non-secret settings | `/etc/amex-pipeline/settings.env` (from `settings.env` here) | everyone |
+| Status for pipeline-monitor: run times, results, counts | `/var/lib/pipeline-status/amex/status.json` | `amex` and the `pipeline-status` group (0640) |
 
 - **`amex`** is a system user with no password and no login shell.
 - **`amex-dagster-daemon`** starts at boot and runs the daily schedule (13:00
@@ -159,6 +160,22 @@ sudo ufw status
 **Not safe to share:** `journalctl` output until you've read it, Dagster's raw
 stdout/stderr, `--debug` logs, and anything in `/opt/amex-pipeline/data/`,
 `/var/lib/amex-pipeline/` or `/etc/amex-pipeline/secrets.env`.
+
+## pipeline-monitor
+
+After every daily run, three Dagster sensors write `/var/lib/pipeline-status/amex/status.json`
+for pipeline-monitor (`~/projects/pipeline-monitor`, the Mac dashboard). It holds run times, results,
+the failed step, an error kind, rows synced, dbt PASS/WARN/ERROR counts with failing test
+names, and whether Plaid auth works: no amounts, merchants, dates of transactions, IDs or
+messages. See `src/amex_pipeline/orchestration/status.py`.
+
+The folder is created by pipeline-monitor's `setup.sh`, so **run that first**, then update
+amex-pipeline (`update.sh` restarts the daemon). The service's sandbox only makes the folder
+writable if it exists when the service starts; until then nothing is written and nothing
+breaks.
+
+Check (Pi): `sudo ls -l /var/lib/pipeline-status/amex/` after the next run, then `pipelines`.
+*Safe to paste:* both.
 
 ## If the token or SD card is lost
 
