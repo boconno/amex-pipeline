@@ -174,7 +174,7 @@ amex-pipeline (`update.sh` restarts the daemon). The service's sandbox only make
 writable if it exists when the service starts; until then nothing is written and nothing
 breaks.
 
-Check (Pi): `sudo ls -l /var/lib/pipeline-status/amex/` after the next run, then `pipelines`.
+Check (Pi): `sudo ls -l /var/lib/pipeline-status/amex/` after the next run, then `sudo -u monitor pipelines`.
 *Safe to paste:* both.
 
 ## If the token or SD card is lost
