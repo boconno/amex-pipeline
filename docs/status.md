@@ -69,6 +69,19 @@ Watch: the sensors' effect on the daemon's idle CPU (the dashboard's amex page s
 - View the report: on the Pi `sudo install -o <user> -m 600 .../data/reports/spend-metrics.html ~/`,
   `scp` it to the Mac, then delete the Pi copy. It holds real amounts: never commit or share it.
 
+## Metrics v2 (branch `metrics-v2`, 2026-12-08, not deployed yet)
+
+First real report: every purchase had a time, all in the evening, which means Amex sends
+`authorized_datetime` as midnight UTC placeholders. Plaid's broad guess covered about a
+quarter of purchases (detailed codes missing from the map), so "Other shopping" led, and
+the only rules were the starter ones.
+- Midnight-UTC timestamps are treated as no time; the report adapts when no times exist.
+- `pfc_category_map.csv` covers every Plaid detailed code, with a `vague` flag for
+  catch-alls (keywords go first). New categories: department_stores, electronics,
+  convenience, home_goods, pets. Seeds always full-refresh.
+- Report: top merchants fall back to Plaid's merchant name (tagged), median week tile.
+- `category-stats` (paste-safe counts) and `review-merchants` (private, print only).
+
 ## Next
 
 ### Phase 3: categorization quality

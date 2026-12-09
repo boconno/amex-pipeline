@@ -12,7 +12,7 @@ import sys
 import time
 from pathlib import Path
 
-from amex_pipeline import config, dbt_runner, metrics_report
+from amex_pipeline import config, dbt_runner, metrics_report, review
 from amex_pipeline.db import connect
 from amex_pipeline.errors import (
     EXIT_BUG,
@@ -148,6 +148,14 @@ def _metrics_report(args: argparse.Namespace) -> None:
     metrics_report.write_report(db_path, Path(args.out))
 
 
+def _category_stats(args: argparse.Namespace) -> None:
+    review.category_stats(_target_db(args)[0])
+
+
+def _review_merchants(args: argparse.Namespace) -> None:
+    review.review_merchants(_target_db(args)[0], args.limit)
+
+
 def _ui(args: argparse.Namespace) -> None:
     command = home.dagster_dev_command()
     if shutil.which(command[0]) is None:
@@ -221,6 +229,20 @@ def build_parser() -> argparse.ArgumentParser:
         help="where to write it (default: data/reports/spend-metrics.html)",
     )
     metrics.set_defaults(func=_metrics_report)
+
+    stats = commands.add_parser(
+        "category-stats", help="counts of how purchases were categorized (safe to share)"
+    )
+    _add_db_options(stats)
+    stats.set_defaults(func=_category_stats)
+
+    merchants = commands.add_parser(
+        "review-merchants",
+        help="top merchants with no rule yet, to write rules (private: shows merchant names)",
+    )
+    _add_db_options(merchants)
+    merchants.add_argument("--limit", type=int, default=30, help="how many (default 30)")
+    merchants.set_defaults(func=_review_merchants)
 
     fetch = commands.add_parser(
         "fetch", help="sync new transactions from Plaid into data/raw/plaid/sync/ (real data)"

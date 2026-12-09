@@ -32,9 +32,14 @@ models:
 seeds:
   amex:
     +schema: reference
+    # Tiny reference tables: always rebuild, so adding a column never needs --full-refresh.
+    +full_refresh: true
     spend_categories:
       +column_types:
         is_spend: boolean
+    pfc_category_map:
+      +column_types:
+        vague: boolean
 
 data_tests:
   amex:

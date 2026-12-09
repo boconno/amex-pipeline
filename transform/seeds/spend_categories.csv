@@ -7,7 +7,10 @@ coffee,food,true,Coffee shops
 alcohol,food,true,Bars and liquor stores
 clothing,shopping,true,Clothing and accessories
 online_shopping,shopping,true,Online marketplaces
-general_shopping,shopping,true,Other retail
+department_stores,shopping,true,"Department, discount and big-box stores"
+electronics,shopping,true,Electronics
+convenience,shopping,true,Convenience stores
+general_shopping,shopping,true,"Other retail (books, gifts, sporting goods, ...)"
 rideshare,transport,true,Taxis and ride shares
 gas,transport,true,Gas stations and fuel
 transport_other,transport,true,"Transit, parking, tolls and other transport"
@@ -16,7 +19,9 @@ entertainment,leisure,true,"Streaming, events and other entertainment"
 fitness,health,true,Gyms and fitness classes
 health_medical,health,true,Pharmacies and medical
 personal_care,health,true,Personal care services
-home_utilities,home,true,"Rent, utilities and home improvement"
+home_utilities,home,true,"Rent, utilities, phone and internet"
+home_goods,home,true,"Furniture, hardware and home repair"
+pets,home,true,Pet supplies and vets
 services,services,true,Other services
 uncategorized,other,true,Spending no rule or Plaid category could place
 card_payment,non_spend,false,Payments to the card

@@ -30,7 +30,8 @@ read it: its `description` and `merchant_name` are free text written by third pa
   posting date when Plaid doesn't send it. Purchases post 0–3 days later.
 - It's a calendar date with **no time of day**. Time of day exists only in
   `fct_spend_by_time_of_day`, from Plaid's `authorized_datetime` converted to
-  America/New_York (dbt var `local_timezone`). Card issuers often leave it out, so check
+  America/New_York (dbt var `local_timezone`). A timestamp of exactly midnight UTC is a
+  placeholder (Amex sends these) and counts as no time. Card issuers often leave it out, so check
   the share of `daypart = 'unknown'` before reading anything into the dayparts. Dayparts:
   morning 05–11, afternoon 12–16, evening 17–21, late night 22–04 (local hour).
 - A purchase at 1 am has that calendar date and `daypart = 'late_night'`.

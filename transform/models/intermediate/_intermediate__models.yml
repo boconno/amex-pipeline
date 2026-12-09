@@ -151,7 +151,11 @@ unit_tests:
           - {transaction_id: tmo, merchant_name: T-Mobile, description: T-MOBILE AUTOPAY, pfc_primary: RENT_AND_UTILITIES, pfc_detailed: RENT_AND_UTILITIES_TELEPHONE, pending_transaction_id: null}
           # Vague detailed code and no keyword: stays uncategorized, no primary guess.
           - {transaction_id: sq, merchant_name: null, description: SQ *ACME LLC, pfc_primary: GENERAL_SERVICES, pfc_detailed: GENERAL_SERVICES_OTHER_GENERAL_SERVICES, pending_transaction_id: null}
-          # A mapped detailed code beats keywords ("coffee" would say coffee).
+          # A vague (catch-all) detailed code lets keywords go first...
+          - {transaction_id: vk, merchant_name: null, description: SUNOCO 12 MART, pfc_primary: GENERAL_MERCHANDISE, pfc_detailed: GENERAL_MERCHANDISE_OTHER_GENERAL_MERCHANDISE, pending_transaction_id: null}
+          # ...and is used when none match, before Plaid's primary guess.
+          - {transaction_id: vn, merchant_name: null, description: ACME GOODS, pfc_primary: GENERAL_SERVICES, pfc_detailed: GENERAL_MERCHANDISE_OTHER_GENERAL_MERCHANDISE, pending_transaction_id: null}
+          # A specific detailed code beats keywords ("coffee" would say coffee).
           - {transaction_id: det, merchant_name: Joe Coffee, description: JOE COFFEE, pfc_primary: FOOD_AND_DRINK, pfc_detailed: FOOD_AND_DRINK_GROCERIES, pending_transaction_id: null}
       - input: ref('stg_labels__category_rules')
         rows: []
@@ -167,12 +171,13 @@ unit_tests:
       - input: ref('pfc_category_map')
         format: csv
         rows: |
-          pfc_code,category
-          GENERAL_SERVICES_OTHER_GENERAL_SERVICES,uncategorized
-          GENERAL_SERVICES,services
-          FOOD_AND_DRINK,fast_food
-          FOOD_AND_DRINK_GROCERIES,groceries
-          RENT_AND_UTILITIES,home_utilities
+          pfc_code,category,vague
+          GENERAL_SERVICES_OTHER_GENERAL_SERVICES,uncategorized,true
+          GENERAL_MERCHANDISE_OTHER_GENERAL_MERCHANDISE,general_shopping,true
+          GENERAL_SERVICES,services,true
+          FOOD_AND_DRINK,fast_food,true
+          FOOD_AND_DRINK_GROCERIES,groceries,false
+          RENT_AND_UTILITIES,home_utilities,true
       - input: ref('spend_categories')
         format: csv
         rows: |
@@ -182,9 +187,12 @@ unit_tests:
           fast_food,food,true,x
           home_utilities,home,true,x
           groceries,food,true,x
+          general_shopping,shopping,true,x
           uncategorized,other,true,x
     expect:
       rows:
+        - {transaction_id: vk, category: gas, category_source: keyword}
+        - {transaction_id: vn, category: general_shopping, category_source: plaid_detailed}
         - {transaction_id: gas, category: gas, category_source: keyword}
         - {transaction_id: tst, category: restaurants, category_source: keyword}
         - {transaction_id: tmo, category: home_utilities, category_source: plaid_primary}
@@ -200,6 +208,8 @@ unit_tests:
           - {transaction_id: m, purchase_date: 2026-07-01, authorized_at: "2026-07-01 12:30:00+00"}
           - {transaction_id: a, purchase_date: 2026-07-01, authorized_at: "2026-07-01 16:00:00+00"}
           - {transaction_id: e, purchase_date: 2026-07-01, authorized_at: "2026-07-01 21:00:00+00"}
+          # A placeholder of exactly midnight UTC is not a time.
+          - {transaction_id: z, purchase_date: 2026-07-01, authorized_at: "2026-07-01 00:00:00+00"}
           # 01:30 UTC on the 2nd is 21:30 on the 1st in New York: evening, not late night.
           - {transaction_id: e2, purchase_date: 2026-07-01, authorized_at: "2026-07-02 01:30:00+00"}
           - {transaction_id: n, purchase_date: 2026-07-04, authorized_at: "2026-07-05 03:15:00+00"}
@@ -211,4 +221,5 @@ unit_tests:
         - {transaction_id: e, purchase_hour: 17, purchase_daypart: evening, purchase_day_of_week: 3, is_weekend: false, purchase_week: 2026-06-29, purchase_month: 2026-07-01}
         - {transaction_id: e2, purchase_hour: 21, purchase_daypart: evening, purchase_day_of_week: 3, is_weekend: false, purchase_week: 2026-06-29, purchase_month: 2026-07-01}
         - {transaction_id: n, purchase_hour: 23, purchase_daypart: late_night, purchase_day_of_week: 6, is_weekend: true, purchase_week: 2026-06-29, purchase_month: 2026-07-01}
+        - {transaction_id: z, purchase_hour: null, purchase_daypart: unknown, purchase_day_of_week: 3, is_weekend: false, purchase_week: 2026-06-29, purchase_month: 2026-07-01}
         - {transaction_id: u, purchase_hour: null, purchase_daypart: unknown, purchase_day_of_week: 7, is_weekend: true, purchase_week: 2026-06-29, purchase_month: 2026-07-01}

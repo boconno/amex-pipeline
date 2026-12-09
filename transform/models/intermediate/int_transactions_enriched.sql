@@ -5,6 +5,10 @@
 -- purchase_daypart is 'unknown'. Plaid's `datetime` is when the purchase *posted*, so
 -- it's never used for time of day.
 --
+-- Some issuers (Amex among them) send a placeholder of exactly 00:00:00 UTC instead of a
+-- time, which would put every purchase at 7-8 pm New York time. A timestamp at exactly
+-- midnight UTC is treated as no time: a real one lands there about once in 86,400.
+--
 -- Dayparts (local hour): morning 05-11, afternoon 12-16, evening 17-21, late_night 22-04.
 with txns as (
     select * from {{ ref('int_transactions_categorized') }}
@@ -13,7 +17,10 @@ with txns as (
 timed as (
     select
         *,
-        timezone('{{ var("local_timezone") }}', authorized_at) as authorized_at_local
+        case
+            when cast(timezone('UTC', authorized_at) as time) <> time '00:00:00'
+                then timezone('{{ var("local_timezone") }}', authorized_at)
+        end as authorized_at_local
     from txns
 )
 

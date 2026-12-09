@@ -27,9 +27,14 @@ Update it when a phase finishes or the deployment changes.
   contract marts' `meta`, and are done at query time.
 - **Contract marts** (`access_tier: contract`) have enforced dbt contracts. Changing their
   columns is a breaking change: update `docs/relationships.md` too.
-- **Categories:** your rules → (classifier, phase 3) → Plaid detailed → generic keyword
-  hints (`transform/seeds/category_keyword_hints.csv`, whole words, no personal merchants)
-  → Plaid primary → `uncategorized`. The taxonomy is `transform/seeds/spend_categories.csv`.
+- **Categories:** your rules → (classifier, phase 3) → Plaid detailed (specific) → generic
+  keyword hints (`transform/seeds/category_keyword_hints.csv`, whole words, no personal
+  merchants) → Plaid detailed (catch-alls, `vague` in `pfc_category_map.csv`) → Plaid
+  primary → `uncategorized`. The taxonomy is `transform/seeds/spend_categories.csv`;
+  `pfc_category_map.csv` maps every Plaid detailed code.
+- **Reviewing categories:** `category-stats` logs counts and Plaid codes only (safe to
+  paste). `review-merchants` prints merchant names with `print()` for the user only; it
+  must never log them.
 - **Metrics:** weekly/monthly/summary/time-of-day marts roll up from the daily contract
   mart. `amex-pipeline metrics-report` writes a local HTML report (real amounts, 0600,
   under `data/reports/`; only its path is logged).

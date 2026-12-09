@@ -23,6 +23,8 @@ uv run --env-file .env amex-pipeline fetch
 uv run amex-pipeline load --source real && uv run amex-pipeline dbt --source real build
 AMEX_SOURCE=real uv run --env-file .env amex-pipeline ui   # Dagster on 127.0.0.1:3000
 uv run amex-pipeline metrics-report --source real          # data/reports/spend-metrics.html
+uv run amex-pipeline category-stats --source real          # counts only: safe to share
+uv run amex-pipeline review-merchants --source real        # merchant names: private
 ```
 
 The metrics report is a single offline HTML file (no network requests, mode 0600): weekly

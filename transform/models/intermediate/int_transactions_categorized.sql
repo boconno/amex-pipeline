@@ -5,10 +5,12 @@
 --   2. plaid_detailed  Plaid's detailed personal_finance_category, mapped to yours
 --   3. keyword         generic whole-word hints (reference.category_keyword_hints) in the
 --                      merchant name or statement text, e.g. "sunoco" -> gas; longest wins
---   4. plaid_primary   Plaid's primary category, mapped to yours (a coarse guess)
---   5. none            uncategorized
--- A Plaid detailed code mapped to `uncategorized` on purpose (too vague to place) still
--- lets keywords try, but never falls through to the primary guess.
+--   4. plaid_detailed  a *vague* detailed code (Plaid's catch-alls such as
+--                      GENERAL_MERCHANDISE_OTHER_GENERAL_MERCHANDISE, marked vague in
+--                      pfc_category_map): used only when no keyword matched
+--   5. plaid_primary   Plaid's primary category, mapped to yours (a coarse guess, for
+--                      detailed codes the map doesn't know yet)
+--   6. none            uncategorized
 -- The classifier's predictions will slot in between 1 and 2 (phase 3).
 with all_txns as (
     select * from {{ ref('stg_plaid__transactions') }}
@@ -51,7 +53,12 @@ best_rule as (
 ),
 
 pfc_map as (
-    select * from {{ ref('pfc_category_map') }}
+    select
+        pfc_code,
+        category,
+        -- A code mapped to uncategorized is vague by definition.
+        coalesce(vague, false) or category = 'uncategorized' as is_vague
+    from {{ ref('pfc_category_map') }}
 ),
 
 -- Lowercase, and turn every run of punctuation or spaces into one space, so hints match
@@ -88,17 +95,17 @@ best_keyword as (
 categorized as (
     select
         t.*,
-        coalesce(
-            br.category,
-            nullif(d.category, 'uncategorized'),
-            bk.category,
-            d.category,
-            p.category,
-            'uncategorized'
-        ) as category,
+        case
+            when br.category is not null then br.category
+            when d.category is not null and not d.is_vague then d.category
+            when bk.category is not null then bk.category
+            when d.category is not null then d.category
+            when p.category is not null then p.category
+            else 'uncategorized'
+        end as category,
         case
             when br.category is not null then 'rule'
-            when d.category <> 'uncategorized' then 'plaid_detailed'
+            when d.category is not null and not d.is_vague then 'plaid_detailed'
             when bk.category is not null then 'keyword'
             when d.category is not null then 'plaid_detailed'
             when p.category is not null then 'plaid_primary'

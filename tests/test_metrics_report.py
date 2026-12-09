@@ -33,8 +33,8 @@ def test_report_is_private_self_contained_and_escaped(built_db, tmp_path, caplog
     db = tmp_path / "copy.duckdb"
     shutil.copy(built_db, db)
     con = duckdb.connect(str(db))
-    con.execute("update marts.fct_daily_spend_by_merchant set canonical_merchant = ? "
-                "where canonical_merchant = 'DoorDash'", [MARKER])  # fmt: skip
+    con.execute("update marts.fct_transactions set merchant_name = ? "
+                "where merchant_name = 'Starbucks'", [MARKER])  # fmt: skip
     con.close()
 
     out = tmp_path / "reports" / "spend-metrics.html"

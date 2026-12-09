@@ -14,6 +14,7 @@ import datetime as dt
 import html
 import logging
 import os
+import statistics
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -147,11 +148,16 @@ def load_data(db_path: Path) -> dict:
             "time_of_day": _query(conn, """
                 select day_of_week, daypart, category, purchase_count, gross_spend, net_spend
                 from marts.fct_spend_by_time_of_day"""),
+            # Your rule's name where there is one, otherwise Plaid's merchant_name. This is
+            # third-party text: it stays in this local report and is always escaped.
             "merchants": _query(conn, """
-                select canonical_merchant, any_value(category), sum(purchase_count),
-                       sum(net_spend)
-                from marts.fct_daily_spend_by_merchant
-                group by 1 order by 4 desc, 1 limit 12"""),
+                select coalesce(canonical_merchant, merchant_name) as merchant,
+                       mode(category), count(*) filter (where amount > 0), sum(amount),
+                       bool_or(canonical_merchant is not null)
+                from marts.fct_transactions
+                where not is_pending and is_spend
+                  and coalesce(canonical_merchant, merchant_name) is not null
+                group by 1 order by 4 desc, 1 limit 15"""),
             # Aggregates only: how each purchase got its category.
             "sources": _query(conn, """
                 select category_source, count(*), sum(amount)
@@ -223,7 +229,11 @@ def column_chart(periods: list[Period], label_fmt: str, title: str, average: flo
 
 
 def hbar_chart(
-    rows: list[tuple[str, float, str]], title: str, width: int = 720, label_w: int = 150
+    rows: list[tuple[str, float, str]],
+    title: str,
+    width: int = 720,
+    label_w: int = 150,
+    fmt=money,
 ) -> str:
     """Ranked horizontal bars: (label, value, tooltip); value labels at the tips."""
     rows = [r for r in rows if r[1] > 0]
@@ -248,7 +258,7 @@ def hbar_chart(
                      f'<text class="row-label" x="{label_w - 10}" y="{yy + row_h / 2 + 4:.1f}" '
                      f'text-anchor="end">{esc(label)}</text><path class="bar" d="{path}"/>'
                      f'<text class="value" x="{x0 + w + 8:.1f}" y="{yy + row_h / 2 + 4:.1f}">'
-                     f'{money(value)}</text></g>')  # fmt: skip
+                     f'{fmt(value)}</text></g>')  # fmt: skip
     parts.append("</svg>")
     return "".join(parts)
 
@@ -302,9 +312,12 @@ def render(data: dict, generated_at: dt.datetime) -> str:
     timed = tod_purchases - unknown
     known_share = timed / tod_purchases if tod_purchases else 0
 
+    median_week = statistics.median(complete_weeks) if complete_weeks else None
     tiles = "".join([
         _tile("Average week", money(avg_week),
               f"over {len(complete_weeks)} complete weeks"),
+        _tile("Typical week", money(median_week),
+              "median: half the weeks were below this"),
         _tile("Average month", money(avg_month),
               f"over {len(complete_months)} complete months" if complete_months
               else "no complete month yet"),
@@ -314,7 +327,7 @@ def render(data: dict, generated_at: dt.datetime) -> str:
                     if purchases else None, cents=True),
               f"{purchases / (days / 7):.1f} purchases a week" if days else ""),
         _tile("Time of day known", pct(known_share),
-              f"{timed} of {tod_purchases} purchases have a time"),
+              f"{timed} of {tod_purchases} purchases have a real time"),
     ])  # fmt: skip
 
     # Category ranking by average week, plus the full table.
@@ -375,7 +388,8 @@ def render(data: dict, generated_at: dt.datetime) -> str:
                           f"{n} purchases over the whole range"))  # fmt: skip
 
     merchants = "".join(
-        f"<tr><th scope='row'>{esc(m[0])}</th><td>{esc(nice_name(m[1] or ''))}</td>"
+        f"<tr><th scope='row'>{esc(m[0])}{'' if m[4] else ' <span class="tag">Plaid</span>'}"
+        f"</th><td>{esc(nice_name(m[1] or ''))}</td>"
         f"<td>{int(m[2])}</td><td>{money(m[3], True)}</td></tr>"
         for m in data["merchants"]
     )
@@ -386,11 +400,32 @@ def render(data: dict, generated_at: dt.datetime) -> str:
         for s in data["sources"]
     )
 
-    time_note = ""
-    if known_share < 0.5:
-        time_note = (f'<p class="note">Only {pct(known_share)} of purchases came with a time '
-                     "from the card issuer, so the time-of-day split below describes that "
-                     "subset, not all spending.</p>")  # fmt: skip
+    if not timed:
+        time_section = (
+            '<p class="note">Your card issuer sends no real purchase times (only a '
+            "date, or a placeholder of midnight UTC), so time of day can't be shown. "
+            "The day-of-week views below still work.</p>")  # fmt: skip
+        dow_title, dow_desc = "Purchases by day of week", "Number of purchases over the range."
+        dow_counts_by_day = [
+            (DAYS[d - 1], float(sum(r[3] for r in tod if r[0] == d)),
+             f"{DAYS[d - 1]}: {sum(r[3] for r in tod if r[0] == d)} purchases")
+            for d in range(1, 8)
+        ]  # fmt: skip
+        dow_block = hbar_chart(dow_counts_by_day, dow_title, width=400, label_w=44,
+                               fmt=lambda v: f"{v:,.0f}")  # fmt: skip
+    else:
+        note = ""
+        if known_share < 0.5:
+            note = (f'<p class="note">Only {pct(known_share)} of purchases came with a time '
+                    "from the card issuer, so the split below describes that subset, not all "
+                    "spending.</p>")  # fmt: skip
+        time_section = note + heat_table(
+            [nice_name(c) for c in top_cats], daypart_cols, cat_cells,
+            "Share of each category's timed purchases by time of day")  # fmt: skip
+        dow_title = "Day of week × time of day"
+        dow_desc = ("Number of purchases; darker is more. Days are purchase dates, so a 1am "
+                    "purchase counts on the day it happened.")  # fmt: skip
+        dow_block = heat_table(DAYS, dow_cols, dow_cells, "Purchases by day of week and time")
 
     range_text = f"{first_day:%b %-d, %Y} – {last_day:%b %-d, %Y}" if first_day else "no data"
     return PAGE.format(
@@ -401,14 +436,12 @@ def render(data: dict, generated_at: dt.datetime) -> str:
         monthly=column_chart(months, "%b %Y", "Net spend per month", avg_month),
         categories=hbar_chart(by_week, "Average weekly spend by category"),
         table_rows=table_rows,
-        time_note=time_note,
-        category_heat=heat_table([nice_name(c) for c in top_cats], daypart_cols, cat_cells,
-                                 "Share of each category's timed purchases by time of day")
-        if top_cats else '<p class="empty">No purchases with a time yet.</p>',
-        dow_heat=heat_table(DAYS, dow_cols, dow_cells, "Purchases by day of week and time"),
+        time_section=time_section,
+        dow_title=esc(dow_title),
+        dow_desc=esc(dow_desc),
+        dow_block=dow_block,
         dow_spend=hbar_chart(dow_spend, "Net spend by day of week", width=400, label_w=44),
-        merchants=merchants or "<tr><td colspan='4'>No merchants named by your rules yet."
-                               "</td></tr>",
+        merchants=merchants or "<tr><td colspan='4'>No merchant names yet.</td></tr>",
         sources=sources,
     )  # fmt: skip
 
@@ -461,7 +494,7 @@ h1 {{ font-size: 24px; margin: 0 0 4px; font-weight: 650; }}
 h2 {{ font-size: 16px; margin: 0 0 2px; font-weight: 600; }}
 .sub-head {{ color: var(--ink-2); margin: 0 0 16px; }}
 .private {{ color: var(--ink-2); font-size: 12px; margin: 0 0 24px; }}
-.tiles {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+.tiles {{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px; margin-bottom: 16px; }}
 .tile, .card {{ background: var(--surface); border: 1px solid var(--border);
   border-radius: 12px; }}
@@ -473,6 +506,7 @@ h2 {{ font-size: 16px; margin: 0 0 2px; font-weight: 600; }}
 .card p.desc {{ color: var(--ink-2); margin: 0 0 12px; font-size: 13px; }}
 .grid2 {{ display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }}
 @media (max-width: 860px) {{ .grid2 {{ grid-template-columns: 1fr; }} }}
+@media (max-width: 600px) {{ .tiles {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }} }}
 .grid2 .card {{ margin-bottom: 0; }}
 svg {{ width: 100%; height: auto; display: block; overflow: visible; }}
 .grid {{ stroke: var(--grid); stroke-width: 1; }}
@@ -509,6 +543,8 @@ thead th {{ color: var(--ink-2); font-weight: 500; font-size: 12px; vertical-ali
 .note {{ background: var(--page); border-radius: 8px; padding: 8px 12px; font-size: 13px;
   color: var(--ink-2); }}
 .empty {{ color: var(--ink-2); }}
+.tag {{ font-size: 11px; color: var(--ink-2); border: 1px solid var(--border);
+  border-radius: 4px; padding: 0 4px; margin-left: 6px; font-weight: 400; }}
 details summary {{ cursor: pointer; color: var(--ink-2); font-size: 13px; margin-top: 8px; }}
 #tip {{ position: fixed; pointer-events: none; background: var(--ink); color: var(--surface);
   padding: 6px 10px; border-radius: 6px; font-size: 12px; max-width: 320px; display: none;
@@ -559,16 +595,14 @@ the monthly average and typical purchase.</p>
 <div class="card">
 <h2>When you spend</h2>
 <p class="desc">Local time from the card issuer's authorization time.</p>
-{time_note}
-{category_heat}
+{time_section}
 </div>
 
 <div class="grid2">
 <div class="card">
-<h2>Day of week × time of day</h2>
-<p class="desc">Number of purchases; darker is more. Days are purchase dates, so a
-1am purchase counts on the day it happened.</p>
-{dow_heat}
+<h2>{dow_title}</h2>
+<p class="desc">{dow_desc}</p>
+{dow_block}
 </div>
 <div class="card">
 <h2>Net spend by day of week</h2>
@@ -580,14 +614,16 @@ the monthly average and typical purchase.</p>
 <div class="grid2" style="margin-top:16px">
 <div class="card">
 <h2>Top merchants</h2>
-<p class="desc">Only merchants named by your rules.</p>
+<p class="desc">By net spend. Names come from your rules; ones marked Plaid have no rule
+yet, so they show Plaid's merchant name and category.</p>
 <table><thead><tr><th>Merchant</th><th>Category</th><th>Purchases</th><th>Net</th></tr>
 </thead><tbody>{merchants}</tbody></table>
 </div>
 <div class="card">
 <h2>How purchases were categorized</h2>
-<p class="desc">Your rules first, then Plaid's detailed category, then keyword hints, then
-Plaid's broad guess.</p>
+<p class="desc">Your rules first, then Plaid's specific category, then keyword hints, then
+Plaid's catch-all codes (counted as Plaid detailed), then Plaid's broad guess. Run
+<code>review-merchants</code> to write rules for the biggest gaps.</p>
 <table><thead><tr><th>Source</th><th>Purchases</th><th>Share</th><th>Spend</th></tr>
 </thead><tbody>{sources}</tbody></table>
 </div>
