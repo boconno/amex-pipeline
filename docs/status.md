@@ -20,8 +20,8 @@ those marts read-only. There are no cross-source joins in dbt.
 
 ## Deployed state (Raspberry Pi)
 
-- Running commit `a04aff4` (spending metrics, deployed 2026-12-08; earlier `696695f` on
-  2026-12-04 and `bfa94d5` on 2026-11-22). Later commits that change only docs don't need
+- Running commit `4ebfa45` (metrics v2, deployed 2026-12-08; before it `a04aff4` the same
+  day, `696695f` on 2026-12-04 and `bfa94d5` on 2026-11-22). Later commits that change only docs don't need
   a redeploy.
 - After the metrics deploy: `dbt build` PASS=77 WARN=0 ERROR=0 on real data (so under 10%
   of spend is uncategorized), daemon restarted cleanly, `sudo amex-run metrics-report`
@@ -69,7 +69,7 @@ Watch: the sensors' effect on the daemon's idle CPU (the dashboard's amex page s
 - View the report: on the Pi `sudo install -o <user> -m 600 .../data/reports/spend-metrics.html ~/`,
   `scp` it to the Mac, then delete the Pi copy. It holds real amounts: never commit or share it.
 
-## Metrics v2 (branch `metrics-v2`, 2026-12-08, not deployed yet)
+## Metrics v2 (commit `4ebfa45`, deployed 2026-12-08)
 
 First real report: every purchase had a time, all in the evening, which means Amex sends
 `authorized_datetime` as midnight UTC placeholders. Plaid's broad guess covered about a
@@ -81,6 +81,16 @@ the only rules were the starter ones.
   convenience, home_goods, pets. Seeds always full-refresh.
 - Report: top merchants fall back to Plaid's merchant name (tagged), median week tile.
 - `category-stats` (paste-safe counts) and `review-merchants` (private, print only).
+
+Results on real data after deploy (dbt PASS=77 WARN=0 ERROR=0, 295 posted purchases):
+- **Time of day is not available for Amex via Plaid:** 295 of 295 `authorized_datetime`
+  values are midnight-UTC placeholders. The report shows day-of-week views only. The
+  time-of-day mart stays for any future source that sends real times.
+- Sources: 282 plaid_detailed, 10 keyword, 3 rule, 0 plaid_primary (was 76).
+- Remaining fuzzy placements: 15 GENERAL_MERCHANDISE_OTHER_GENERAL_MERCHANDISE ->
+  general_shopping, 7 GENERAL_SERVICES_OTHER_GENERAL_SERVICES -> uncategorized. The fix
+  is user rules: `sudo amex-run review-merchants`, then `sudo -e` the rules file, then
+  `sudo amex-run load && sudo amex-run dbt build`.
 
 ## Next
 
