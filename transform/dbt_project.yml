@@ -9,6 +9,10 @@ seed-paths: ["seeds"]
 test-paths: ["tests"]
 clean-targets: ["target", "logs"]
 
+vars:
+  # Time zone for time-of-day fields (Plaid sends authorized_datetime in UTC).
+  local_timezone: America/New_York
+
 flags:
   send_anonymous_usage_stats: false
   version_check: false

@@ -12,7 +12,7 @@ import sys
 import time
 from pathlib import Path
 
-from amex_pipeline import config, dbt_runner
+from amex_pipeline import config, dbt_runner, metrics_report
 from amex_pipeline.db import connect
 from amex_pipeline.errors import (
     EXIT_BUG,
@@ -143,6 +143,11 @@ def _report(args: argparse.Namespace) -> None:
     dbt_runner.report(db_path)
 
 
+def _metrics_report(args: argparse.Namespace) -> None:
+    db_path, _ = _target_db(args)
+    metrics_report.write_report(db_path, Path(args.out))
+
+
 def _ui(args: argparse.Namespace) -> None:
     command = home.dagster_dev_command()
     if shutil.which(command[0]) is None:
@@ -204,6 +209,18 @@ def build_parser() -> argparse.ArgumentParser:
     rep = commands.add_parser("report", help="re-print the summary of the last dbt run")
     _add_db_options(rep)
     rep.set_defaults(func=_report)
+
+    metrics = commands.add_parser(
+        "metrics-report",
+        help="write an HTML report of spending metrics (real amounts: for your eyes only)",
+    )
+    _add_db_options(metrics)
+    metrics.add_argument(
+        "--out",
+        default=str(metrics_report.DEFAULT_OUT),
+        help="where to write it (default: data/reports/spend-metrics.html)",
+    )
+    metrics.set_defaults(func=_metrics_report)
 
     fetch = commands.add_parser(
         "fetch", help="sync new transactions from Plaid into data/raw/plaid/sync/ (real data)"

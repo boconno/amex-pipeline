@@ -22,7 +22,12 @@ uv run --env-file .env amex-pipeline auth check
 uv run --env-file .env amex-pipeline fetch
 uv run amex-pipeline load --source real && uv run amex-pipeline dbt --source real build
 AMEX_SOURCE=real uv run --env-file .env amex-pipeline ui   # Dagster on 127.0.0.1:3000
+uv run amex-pipeline metrics-report --source real          # data/reports/spend-metrics.html
 ```
+
+The metrics report is a single offline HTML file (no network requests, mode 0600): weekly
+and monthly spend, average spend by category, time of day and day of week. It shows real
+amounts, so don't share it. On sample data: `uv run amex-pipeline metrics-report --tmp-sample`.
 
 ## Models
 
@@ -31,10 +36,15 @@ AMEX_SOURCE=real uv run --env-file .env amex-pipeline ui   # Dagster on 127.0.0.
 | staging | `stg_plaid__transaction_events` | Typed sync events in Plaid's order |
 | staging | `stg_plaid__transactions` | Current state after replaying added / modified / removed |
 | staging | `stg_labels__category_rules` | Your merchant → category rules |
-| intermediate | `int_transactions_categorized` | Rules → Plaid detailed → Plaid primary → uncategorized; pending dropped once posted |
+| intermediate | `int_transactions_categorized` | Rules → Plaid detailed → keyword hints → Plaid primary → uncategorized; pending dropped once posted |
+| intermediate | `int_transactions_enriched` | Adds week, month, day of week, local hour and daypart |
 | marts | `fct_transactions` | Private detail |
 | marts | `fct_daily_spend_by_category` | **Contract**: day × category, dense |
 | marts | `fct_daily_spend_by_merchant` | **Contract**: day × canonical merchant |
+| marts | `fct_weekly_spend_by_category` | **Contract**: week × category, dense, `is_complete` |
+| marts | `fct_monthly_spend_by_category` | **Contract**: month × category, dense, `is_complete` |
+| marts | `fct_category_spend_summary` | **Contract**: per category totals and weekly / monthly averages |
+| marts | `fct_spend_by_time_of_day` | **Contract**: day of week × daypart × category |
 
 ## Roadmap
 

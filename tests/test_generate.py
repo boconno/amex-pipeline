@@ -23,4 +23,6 @@ def test_same_seed_same_output_and_edge_cases_present():
     assert any(t["amount"] < 0 and t["merchant_name"] for t in added)  # refund
     assert any(p["modified"] for p in pages) and any(p["removed"] for p in pages)
     assert any(p["has_more"] for p in pages)  # multi-page sync
+    times = [t["authorized_datetime"] for t in added]
+    assert any(times) and not all(times)  # both known and unknown time of day
     json.dumps(pages)  # serializable

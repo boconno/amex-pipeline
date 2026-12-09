@@ -9,7 +9,8 @@ clothing,shopping,true,Clothing and accessories
 online_shopping,shopping,true,Online marketplaces
 general_shopping,shopping,true,Other retail
 rideshare,transport,true,Taxis and ride shares
-transport_other,transport,true,"Transit, fuel, parking and other transport"
+gas,transport,true,Gas stations and fuel
+transport_other,transport,true,"Transit, parking, tolls and other transport"
 travel,travel,true,"Flights, hotels and other travel"
 entertainment,leisure,true,"Streaming, events and other entertainment"
 fitness,health,true,Gyms and fitness classes

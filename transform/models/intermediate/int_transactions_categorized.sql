@@ -3,8 +3,12 @@
 -- Category precedence (category_source says which one applied):
 --   1. rule            your rules (lowest priority number wins, then the longest pattern)
 --   2. plaid_detailed  Plaid's detailed personal_finance_category, mapped to yours
---   3. plaid_primary   Plaid's primary category, mapped to yours
---   4. none            uncategorized
+--   3. keyword         generic whole-word hints (reference.category_keyword_hints) in the
+--                      merchant name or statement text, e.g. "sunoco" -> gas; longest wins
+--   4. plaid_primary   Plaid's primary category, mapped to yours (a coarse guess)
+--   5. none            uncategorized
+-- A Plaid detailed code mapped to `uncategorized` on purpose (too vague to place) still
+-- lets keywords try, but never falls through to the primary guess.
 -- The classifier's predictions will slot in between 1 and 2 (phase 3).
 with all_txns as (
     select * from {{ ref('stg_plaid__transactions') }}
@@ -50,12 +54,52 @@ pfc_map as (
     select * from {{ ref('pfc_category_map') }}
 ),
 
+-- Lowercase, and turn every run of punctuation or spaces into one space, so hints match
+-- whole words only: "mobil" matches "MOBIL 0123" but not "T-MOBILE".
+keyword_hints as (
+    select
+        ' ' || trim(regexp_replace(lower(pattern), '[^a-z0-9&]+', ' ', 'g')) || ' ' as needle,
+        category
+    from {{ ref('category_keyword_hints') }}
+),
+
+keyword_matches as (
+    select
+        t.transaction_id,
+        k.category,
+        row_number() over (
+            partition by t.transaction_id order by length(k.needle) desc, k.needle
+        ) as match_rank
+    from txns as t
+    join keyword_hints as k
+        on contains(
+            ' ' || regexp_replace(
+                lower(coalesce(t.merchant_name, '') || ' ' || coalesce(t.description, '')),
+                '[^a-z0-9&]+', ' ', 'g'
+            ) || ' ',
+            k.needle
+        )
+),
+
+best_keyword as (
+    select * from keyword_matches where match_rank = 1
+),
+
 categorized as (
     select
         t.*,
-        coalesce(br.category, d.category, p.category, 'uncategorized') as category,
+        coalesce(
+            br.category,
+            nullif(d.category, 'uncategorized'),
+            bk.category,
+            d.category,
+            p.category,
+            'uncategorized'
+        ) as category,
         case
             when br.category is not null then 'rule'
+            when d.category <> 'uncategorized' then 'plaid_detailed'
+            when bk.category is not null then 'keyword'
             when d.category is not null then 'plaid_detailed'
             when p.category is not null then 'plaid_primary'
             else 'none'
@@ -64,6 +108,7 @@ categorized as (
         br.canonical_merchant
     from txns as t
     left join best_rule as br on br.transaction_id = t.transaction_id
+    left join best_keyword as bk on bk.transaction_id = t.transaction_id
     left join pfc_map as d on d.pfc_code = t.pfc_detailed
     left join pfc_map as p on p.pfc_code = t.pfc_primary
 )

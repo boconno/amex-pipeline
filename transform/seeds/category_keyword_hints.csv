@@ -1,0 +1,98 @@
+pattern,category
+grocery,groceries
+groceries,groceries
+supermarket,groceries
+whole foods,groceries
+wholefds,groceries
+trader joe,groceries
+safeway,groceries
+kroger,groceries
+publix,groceries
+wegmans,groceries
+stop & shop,groceries
+shoprite,groceries
+food lion,groceries
+aldi,groceries
+instacart,groceries
+doordash,food_delivery
+grubhub,food_delivery
+seamless,food_delivery
+uber eats,food_delivery
+caviar,food_delivery
+tst,restaurants
+restaurant,restaurants
+pizzeria,restaurants
+pizza,restaurants
+taqueria,restaurants
+sushi,restaurants
+ramen,restaurants
+grill,restaurants
+bistro,restaurants
+diner,restaurants
+steakhouse,restaurants
+trattoria,restaurants
+mcdonald,fast_food
+burger king,fast_food
+wendy's,fast_food
+chipotle,fast_food
+taco bell,fast_food
+chick-fil-a,fast_food
+shake shack,fast_food
+sweetgreen,fast_food
+coffee,coffee
+espresso,coffee
+starbucks,coffee
+dunkin,coffee
+cafe,coffee
+liquor,alcohol
+wine & spirits,alcohol
+brewery,alcohol
+brewing,alcohol
+tavern,alcohol
+exxon,gas
+mobil,gas
+chevron,gas
+sunoco,gas
+citgo,gas
+valero,gas
+speedway,gas
+shell oil,gas
+shell service,gas
+marathon petro,gas
+gas station,gas
+fuel,gas
+lyft,rideshare
+uber trip,rideshare
+taxi,rideshare
+parking,transport_other
+e-zpass,transport_other
+ezpass,transport_other
+amzn,online_shopping
+amazon,online_shopping
+etsy,online_shopping
+pharmacy,health_medical
+walgreens,health_medical
+cvs,health_medical
+rite aid,health_medical
+fitness,fitness
+yoga,fitness
+pilates,fitness
+netflix,entertainment
+spotify,entertainment
+hulu,entertainment
+cinema,entertainment
+ticketmaster,entertainment
+airbnb,travel
+hotel,travel
+marriott,travel
+hilton,travel
+airline,travel
+delta air,travel
+united air,travel
+jetblue,travel
+barber,personal_care
+salon,personal_care
+restaurants,restaurants
+hotels,travel
+airlines,travel
+cafes,coffee

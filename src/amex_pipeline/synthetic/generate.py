@@ -11,6 +11,9 @@ Edge cases the generator always includes, because the dbt models must handle the
 - refunds (negative amounts at a merchant) and card payments (negative, not spending)
 - a delivery app that Plaid files under restaurants, which only your rules can fix
 - a merchant with no merchant_name and an unhelpful description (stays uncategorized)
+- merchants Plaid can't place that generic keyword hints can (a gas station, a sushi bar)
+- authorized_datetime (UTC) on most purchases, at merchant-typical local hours, and left
+  out on the rest, so both known and 'unknown' time of day are exercised
 """
 
 import datetime as dt
@@ -18,12 +21,15 @@ import json
 import random
 from dataclasses import dataclass
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 DEFAULT_SEED = 20261122
 DEFAULT_DAYS = 120
 END_DATE = dt.date(2026, 10, 31)  # fixed, so output doesn't depend on today's date
 ACCOUNT_ID = "acct_synthetic_0001"
 PAGE_SIZE = 100  # small, so the sample exercises multi-page syncs
+LOCAL_TZ = ZoneInfo("America/New_York")
+TIME_SHARE = 0.75  # share of purchases that carry an authorized_datetime
 
 
 @dataclass(frozen=True)
@@ -36,26 +42,32 @@ class Merchant:
     high: float
     per_week: float  # average purchases per week
     channel: str = "in store"
+    # Local hours of the purchase day this merchant is used at; () means no time is sent.
+    # Hours 0-4 are after midnight, so late-night purchases keep their calendar day.
+    hours: tuple[int, ...] = tuple(range(9, 21))
 
 
 MERCHANTS = [
     Merchant("Whole Foods Market", "WHOLEFDS MKT #10234", "FOOD_AND_DRINK",
-             "FOOD_AND_DRINK_GROCERIES", 25, 180, 1.2),
+             "FOOD_AND_DRINK_GROCERIES", 25, 180, 1.2, hours=(10, 11, 12, 17, 18, 19, 20)),
     Merchant("Trader Joe's", "TRADER JOE S #552", "FOOD_AND_DRINK",
-             "FOOD_AND_DRINK_GROCERIES", 20, 110, 0.8),
+             "FOOD_AND_DRINK_GROCERIES", 20, 110, 0.8, hours=(11, 13, 16, 18)),
     # Plaid files delivery apps under restaurants; your rules move them to food_delivery.
     Merchant("DoorDash", "DD *DOORDASH SWEETGREEN", "FOOD_AND_DRINK",
-             "FOOD_AND_DRINK_RESTAURANT", 18, 65, 1.5, "online"),
+             "FOOD_AND_DRINK_RESTAURANT", 18, 65, 1.5, "online",
+             hours=(12, 19, 20, 21, 22, 23, 0)),
     Merchant("Uber Eats", "UBER *EATS PENDING", "FOOD_AND_DRINK",
-             "FOOD_AND_DRINK_FAST_FOOD", 15, 55, 0.7, "online"),
+             "FOOD_AND_DRINK_FAST_FOOD", 15, 55, 0.7, "online",
+             hours=(13, 20, 22, 23, 0, 1)),
     Merchant("Starbucks", "STARBUCKS STORE 08812", "FOOD_AND_DRINK",
-             "FOOD_AND_DRINK_COFFEE", 4, 12, 3.0),
+             "FOOD_AND_DRINK_COFFEE", 4, 12, 3.0, hours=(7, 8, 8, 9, 10, 14)),
     Merchant("Joe's Pizza", "JOES PIZZA BROADWAY", "FOOD_AND_DRINK",
-             "FOOD_AND_DRINK_RESTAURANT", 12, 40, 0.6),
+             "FOOD_AND_DRINK_RESTAURANT", 12, 40, 0.6, hours=(12, 13, 19, 20)),
     Merchant("The Corner Tap", "CORNER TAP NYC", "FOOD_AND_DRINK",
-             "FOOD_AND_DRINK_BEER_WINE_AND_LIQUOR", 20, 90, 0.5),
+             "FOOD_AND_DRINK_BEER_WINE_AND_LIQUOR", 20, 90, 0.5, hours=(19, 21, 22, 23, 0, 1)),
     Merchant("Uber", "UBER *TRIP", "TRANSPORTATION",
-             "TRANSPORTATION_TAXIS_AND_RIDE_SHARES", 9, 45, 1.0, "online"),
+             "TRANSPORTATION_TAXIS_AND_RIDE_SHARES", 9, 45, 1.0, "online",
+             hours=(8, 9, 18, 23, 0, 1, 2)),
     Merchant("Uniqlo", "UNIQLO USA 0123", "GENERAL_MERCHANDISE",
              "GENERAL_MERCHANDISE_CLOTHING_AND_ACCESSORIES", 30, 150, 0.25),
     Merchant("Zara", "ZARA USA 3301", "GENERAL_MERCHANDISE",
@@ -63,24 +75,40 @@ MERCHANTS = [
     Merchant("Amazon", "AMZN Mktp US*2K4", "GENERAL_MERCHANDISE",
              "GENERAL_MERCHANDISE_ONLINE_MARKETPLACES", 10, 120, 1.0, "online"),
     Merchant("Netflix", "NETFLIX.COM", "ENTERTAINMENT",
-             "ENTERTAINMENT_TV_AND_MOVIES", 15.49, 15.49, 0.23, "online"),
+             "ENTERTAINMENT_TV_AND_MOVIES", 15.49, 15.49, 0.23, "online", hours=()),
     Merchant("Equinox", "EQUINOX #118", "PERSONAL_CARE",
-             "PERSONAL_CARE_GYMS_AND_FITNESS_CENTERS", 260, 260, 0.23),
+             "PERSONAL_CARE_GYMS_AND_FITNESS_CENTERS", 260, 260, 0.23, hours=()),
     Merchant("CVS", "CVS/PHARMACY #04411", "MEDICAL",
              "MEDICAL_PHARMACIES_AND_SUPPLEMENTS", 6, 45, 0.4),
     Merchant("Delta", "DELTA AIR 0062", "TRAVEL", "TRAVEL_FLIGHTS", 180, 520, 0.05, "online"),
+    Merchant("Shell", "SHELL OIL 57442118", "TRANSPORTATION", "TRANSPORTATION_GAS",
+             30, 65, 0.5, hours=(7, 8, 17, 18)),
+    # Plaid can't place these; generic keyword hints can ("sunoco" -> gas, "sushi").
+    Merchant(None, "SUNOCO 0447", "GENERAL_SERVICES", "GENERAL_SERVICES_OTHER_GENERAL_SERVICES",
+             25, 55, 0.2, hours=(7, 16, 19)),
+    Merchant(None, "TST* BLUE RIBBON SUSHI", "FOOD_AND_DRINK",
+             "FOOD_AND_DRINK_OTHER_FOOD_AND_DRINK", 40, 120, 0.3, hours=(19, 20, 21)),
     # No merchant_name and a vague description: neither rules nor Plaid can place it.
     Merchant(None, "SQ *ACME LLC", "GENERAL_SERVICES", "GENERAL_SERVICES_OTHER_GENERAL_SERVICES",
              10, 80, 0.3),
 ]  # fmt: skip
 
 PAYMENT = Merchant(None, "ONLINE PAYMENT - THANK YOU", "LOAN_PAYMENTS",
-                   "LOAN_PAYMENTS_CREDIT_CARD_PAYMENT", 0, 0, 0, "other")  # fmt: skip
+                   "LOAN_PAYMENTS_CREDIT_CARD_PAYMENT", 0, 0, 0, "other", hours=())  # fmt: skip
 
 
 def _id(rng: random.Random, prefix: str) -> str:
     alphabet = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
     return prefix + "".join(rng.choice(alphabet) for _ in range(24))
+
+
+def _authorized_datetime(rng, merchant: Merchant, day: dt.date) -> str | None:
+    """A UTC timestamp at a local hour typical for the merchant, or None (no time sent)."""
+    if not merchant.hours or rng.random() >= TIME_SHARE:
+        return None
+    local = dt.datetime.combine(day, dt.time(rng.choice(merchant.hours), rng.randrange(60)))
+    utc = local.replace(tzinfo=LOCAL_TZ).astimezone(dt.UTC)
+    return utc.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _txn(rng, merchant: Merchant, day: dt.date, amount: float, pending: bool, **extra) -> dict:
@@ -94,7 +122,7 @@ def _txn(rng, merchant: Merchant, day: dt.date, amount: float, pending: bool, **
         "unofficial_currency_code": None,
         "date": posted.isoformat(),
         "authorized_date": day.isoformat(),
-        "authorized_datetime": None,  # often null for card issuers
+        "authorized_datetime": _authorized_datetime(rng, merchant, day),  # often null
         "datetime": None,
         "name": merchant.description,
         "merchant_name": merchant.merchant_name,

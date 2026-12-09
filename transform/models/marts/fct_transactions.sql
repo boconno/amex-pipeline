@@ -20,5 +20,11 @@ select
     pfc_primary,
     pfc_detailed,
     pfc_confidence_level,
-    payment_channel
-from {{ ref('int_transactions_categorized') }}
+    payment_channel,
+    purchase_week,
+    purchase_month,
+    purchase_day_of_week,
+    is_weekend,
+    purchase_hour,
+    purchase_daypart
+from {{ ref('int_transactions_enriched') }}

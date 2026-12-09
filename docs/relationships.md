@@ -12,6 +12,14 @@ which dbt writes to `manifest.json`.
 |---|---|---|
 | `marts.fct_daily_spend_by_category` | `spend_date` × `category` | Dense: every day and spending category, zeros included |
 | `marts.fct_daily_spend_by_merchant` | `spend_date` × `canonical_merchant` | Sparse: a missing row means zero. Only merchants named by your rules |
+| `marts.fct_weekly_spend_by_category` | `week_start` (Monday) × `category` | Dense. `is_complete` marks weeks fully inside the data range |
+| `marts.fct_monthly_spend_by_category` | `month_start` × `category` | Dense. `is_complete` marks months fully inside the data range |
+| `marts.fct_category_spend_summary` | `category` | Totals, share, average purchase, and weekly/monthly averages over complete periods |
+| `marts.fct_spend_by_time_of_day` | `day_of_week` × `daypart` × `category` | Sparse. `daypart` is `unknown` when the issuer sent no time |
+
+The weekly, monthly and summary marts are aggregates of `fct_daily_spend_by_category`, so
+their totals always match it. For averages, use complete periods only: the first and last
+week or month of the data are usually partial.
 
 `marts.fct_transactions` is **private**. It isn't a contract mart and the agent must not
 read it: its `description` and `merchant_name` are free text written by third parties.
@@ -20,8 +28,12 @@ read it: its `description` and `merchant_name` are free text written by third pa
 
 - It's the day the purchase was **made** (Plaid's `authorized_date`), falling back to the
   posting date when Plaid doesn't send it. Purchases post 0–3 days later.
-- It's a calendar date with **no time of day**. Card issuers rarely send the time, so
-  "after 10 pm" questions can't be answered from this data.
+- It's a calendar date with **no time of day**. Time of day exists only in
+  `fct_spend_by_time_of_day`, from Plaid's `authorized_datetime` converted to
+  America/New_York (dbt var `local_timezone`). Card issuers often leave it out, so check
+  the share of `daypart = 'unknown'` before reading anything into the dayparts. Dayparts:
+  morning 05–11, afternoon 12–16, evening 17–21, late night 22–04 (local hour).
+- A purchase at 1 am has that calendar date and `daypart = 'late_night'`.
 - Only **posted** transactions count. Pending amounts can still change, so the last day or
   two before each sync will fill in later.
 - Card payments, transfers and fees are not spending and are left out. Refunds net against
@@ -40,9 +52,9 @@ that cycle. A cycle runs from that wake-up to the next one.
 
 Pitfalls:
 - **Late-night purchases.** A purchase after midnight but before you sleep has the next
-  calendar date, but belongs to the previous cycle. Without time of day this can't be
-  fixed. Treat same-day results as approximate, and check that a result holds at lags 0
-  and 1.
+  calendar date, but belongs to the previous cycle. The daily marts can't fix this; the
+  late-night daypart shows how much spending it affects, when the issuer sends times.
+  Treat same-day results as approximate, and check that a result holds at lags 0 and 1.
 - **Weekly rhythms.** Groceries cluster on weekends and so may sleep changes. Compare
   against day-of-week before reading anything as cause and effect.
 - **Low counts.** Most categories have zero purchases on most days. Prefer purchase counts

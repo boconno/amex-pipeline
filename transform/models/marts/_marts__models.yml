@@ -99,3 +99,186 @@ models:
           - non_negative
       - name: net_spend
         data_type: decimal(12,2)
+
+  - name: fct_weekly_spend_by_category
+    description: >
+      CONTRACT. Weekly (Monday start) spending per category, dense (zeros included), rolled up from fct_daily_spend_by_category. Same rules: posted purchases only, refunds net, payments and transfers excluded.
+    config:
+      contract:
+        enforced: true
+    meta:
+      access_tier: contract
+      grain: [week_start, category]
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [week_start, category]
+    columns:
+      - name: week_start
+        data_type: date
+        description: First day of the week (Monday).
+        constraints: [{type: not_null}]
+      - name: category
+        data_type: varchar
+        constraints: [{type: not_null}]
+      - name: category_group
+        data_type: varchar
+      - name: days_in_data
+        data_type: integer
+        description: Days of this week inside the data's date range.
+      - name: is_complete
+        data_type: boolean
+        description: Every day of the week is inside the data range. Average over these only.
+      - name: purchase_count
+        data_type: integer
+        data_tests: [non_negative]
+      - name: gross_spend
+        data_type: decimal(12,2)
+        data_tests: [non_negative]
+      - name: refunds
+        data_type: decimal(12,2)
+        data_tests: [non_negative]
+      - name: net_spend
+        data_type: decimal(12,2)
+
+  - name: fct_monthly_spend_by_category
+    description: >
+      CONTRACT. Monthly spending per category, dense (zeros included), rolled up from fct_daily_spend_by_category. Same rules: posted purchases only, refunds net, payments and transfers excluded.
+    config:
+      contract:
+        enforced: true
+    meta:
+      access_tier: contract
+      grain: [month_start, category]
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [month_start, category]
+    columns:
+      - name: month_start
+        data_type: date
+        description: First day of the month.
+        constraints: [{type: not_null}]
+      - name: category
+        data_type: varchar
+        constraints: [{type: not_null}]
+      - name: category_group
+        data_type: varchar
+      - name: days_in_data
+        data_type: integer
+        description: Days of this month inside the data's date range.
+      - name: is_complete
+        data_type: boolean
+        description: Every day of the month is inside the data range. Average over these only.
+      - name: purchase_count
+        data_type: integer
+        data_tests: [non_negative]
+      - name: gross_spend
+        data_type: decimal(12,2)
+        data_tests: [non_negative]
+      - name: refunds
+        data_type: decimal(12,2)
+        data_tests: [non_negative]
+      - name: net_spend
+        data_type: decimal(12,2)
+
+  - name: fct_category_spend_summary
+    description: >
+      CONTRACT. One row per spending category: totals over the whole data range, and
+      weekly / monthly averages over complete periods only (zero periods count). Summing
+      avg_weekly_net_spend (or avg_monthly_net_spend) over categories gives the overall
+      average week (month).
+    config:
+      contract:
+        enforced: true
+    meta:
+      access_tier: contract
+      grain: [category]
+    columns:
+      - name: category
+        data_type: varchar
+        constraints: [{type: not_null}]
+        data_tests: [unique]
+      - name: category_group
+        data_type: varchar
+      - name: purchase_count
+        data_type: integer
+        data_tests: [non_negative]
+      - name: gross_spend
+        data_type: decimal(12,2)
+        data_tests: [non_negative]
+      - name: refunds
+        data_type: decimal(12,2)
+        data_tests: [non_negative]
+      - name: net_spend
+        data_type: decimal(12,2)
+      - name: share_of_net_spend
+        data_type: double
+        description: This category's net_spend / all categories' net_spend (0 to 1).
+      - name: avg_purchase
+        data_type: decimal(12,2)
+        description: gross_spend / purchase_count. Null with no purchases.
+      - name: complete_weeks
+        data_type: integer
+        description: Number of complete weeks the weekly averages use.
+      - name: avg_weekly_net_spend
+        data_type: decimal(12,2)
+        description: Mean net_spend over complete weeks. Null when there are none.
+      - name: avg_weekly_purchases
+        data_type: double
+      - name: complete_months
+        data_type: integer
+        description: Number of complete months the monthly average uses.
+      - name: avg_monthly_net_spend
+        data_type: decimal(12,2)
+        description: Mean net_spend over complete months. Null when there are none.
+
+  - name: fct_spend_by_time_of_day
+    description: >
+      CONTRACT. Spending by day of week x daypart x category. Sparse (missing row = zero).
+      daypart comes from Plaid's authorized_datetime in local time and is 'unknown' when
+      Plaid sent none, which can be most rows for card issuers: check the unknown share
+      first.
+    config:
+      contract:
+        enforced: true
+    meta:
+      access_tier: contract
+      grain: [day_of_week, daypart, category]
+      dayparts:
+        morning: 05:00-11:59
+        afternoon: 12:00-16:59
+        evening: 17:00-21:59
+        late_night: 22:00-04:59
+        unknown: no time from the card issuer
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [day_of_week, daypart, category]
+    columns:
+      - name: day_of_week
+        data_type: integer
+        description: ISO day of week of the purchase date, 1 = Monday ... 7 = Sunday.
+        constraints: [{type: not_null}]
+      - name: is_weekend
+        data_type: boolean
+      - name: daypart
+        data_type: varchar
+        constraints: [{type: not_null}]
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [morning, afternoon, evening, late_night, unknown]
+      - name: category
+        data_type: varchar
+        constraints: [{type: not_null}]
+      - name: category_group
+        data_type: varchar
+      - name: purchase_count
+        data_type: integer
+        data_tests: [non_negative]
+      - name: gross_spend
+        data_type: decimal(12,2)
+        data_tests: [non_negative]
+      - name: net_spend
+        data_type: decimal(12,2)

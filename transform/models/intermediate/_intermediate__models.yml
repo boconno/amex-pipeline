@@ -17,7 +17,7 @@ models:
         data_tests:
           - accepted_values:
               arguments:
-                values: [rule, plaid_detailed, plaid_primary, none]
+                values: [rule, plaid_detailed, keyword, plaid_primary, none]
       - name: is_spend
         data_tests: [not_null]
     data_tests:
@@ -26,6 +26,26 @@ models:
       - uncategorized_share:
           config:
             severity: warn
+
+  - name: int_transactions_enriched
+    description: >
+      int_transactions_categorized plus calendar fields and local time of day
+      (purchase_daypart is 'unknown' when Plaid sends no authorized_datetime).
+    columns:
+      - name: transaction_id
+        data_tests: [unique, not_null]
+      - name: purchase_daypart
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [morning, afternoon, evening, late_night, unknown]
+      - name: purchase_day_of_week
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6, 7]
+                quote: false
 
 unit_tests:
   - name: rules_beat_plaid_and_lowest_priority_wins
@@ -40,6 +60,8 @@ unit_tests:
           - {rule_id: 1, match_field: merchant_name, pattern: doordash, category: food_delivery, canonical_merchant: DoorDash}
           - {rule_id: 2, match_field: description, pattern: uber *eats, category: food_delivery, canonical_merchant: Uber Eats}
           - {rule_id: 3, match_field: description, pattern: doordash, category: restaurants, canonical_merchant: Wrong}
+      - input: ref('category_keyword_hints')
+        rows: []
       - input: ref('pfc_category_map')
         format: csv
         rows: |
@@ -67,6 +89,8 @@ unit_tests:
           - {transaction_id: p, merchant_name: Some Diner, description: DINER, pfc_primary: FOOD_AND_DRINK, pfc_detailed: FOOD_AND_DRINK_SOMETHING_NEW, pending_transaction_id: null}
           - {transaction_id: n, merchant_name: null, description: SQ *ACME, pfc_primary: SOMETHING_ELSE, pfc_detailed: SOMETHING_ELSE_OTHER, pending_transaction_id: null}
       - input: ref('stg_labels__category_rules')
+        rows: []
+      - input: ref('category_keyword_hints')
         rows: []
       - input: ref('pfc_category_map')
         format: csv
@@ -97,6 +121,8 @@ unit_tests:
           - {transaction_id: pend2, is_pending: true, pending_transaction_id: null, pfc_primary: FOOD_AND_DRINK}
       - input: ref('stg_labels__category_rules')
         rows: []
+      - input: ref('category_keyword_hints')
+        rows: []
       - input: ref('pfc_category_map')
         format: csv
         rows: |
@@ -111,3 +137,78 @@ unit_tests:
       rows:
         - {transaction_id: post1}
         - {transaction_id: pend2}
+
+  - name: keywords_place_what_plaid_detailed_cannot
+    model: int_transactions_categorized
+    given:
+      - input: ref('stg_plaid__transactions')
+        rows:
+          # Plaid's detailed code is deliberately unmapped-to-uncategorized: keywords may try.
+          - {transaction_id: gas, merchant_name: null, description: SUNOCO 0447 FUEL, pfc_primary: GENERAL_SERVICES, pfc_detailed: GENERAL_SERVICES_OTHER_GENERAL_SERVICES, pending_transaction_id: null}
+          # Unknown detailed code: keywords beat the coarse primary guess.
+          - {transaction_id: tst, merchant_name: null, description: TST* BLUE RIBBON SUSHI, pfc_primary: FOOD_AND_DRINK, pfc_detailed: FOOD_AND_DRINK_SOMETHING_NEW, pending_transaction_id: null}
+          # Whole words only: "mobil" must not match T-Mobile; falls back to Plaid primary.
+          - {transaction_id: tmo, merchant_name: T-Mobile, description: T-MOBILE AUTOPAY, pfc_primary: RENT_AND_UTILITIES, pfc_detailed: RENT_AND_UTILITIES_TELEPHONE, pending_transaction_id: null}
+          # Vague detailed code and no keyword: stays uncategorized, no primary guess.
+          - {transaction_id: sq, merchant_name: null, description: SQ *ACME LLC, pfc_primary: GENERAL_SERVICES, pfc_detailed: GENERAL_SERVICES_OTHER_GENERAL_SERVICES, pending_transaction_id: null}
+          # A mapped detailed code beats keywords ("coffee" would say coffee).
+          - {transaction_id: det, merchant_name: Joe Coffee, description: JOE COFFEE, pfc_primary: FOOD_AND_DRINK, pfc_detailed: FOOD_AND_DRINK_GROCERIES, pending_transaction_id: null}
+      - input: ref('stg_labels__category_rules')
+        rows: []
+      - input: ref('category_keyword_hints')
+        format: csv
+        rows: |
+          pattern,category
+          sunoco,gas
+          mobil,gas
+          sushi,restaurants
+          tst,restaurants
+          coffee,coffee
+      - input: ref('pfc_category_map')
+        format: csv
+        rows: |
+          pfc_code,category
+          GENERAL_SERVICES_OTHER_GENERAL_SERVICES,uncategorized
+          GENERAL_SERVICES,services
+          FOOD_AND_DRINK,fast_food
+          FOOD_AND_DRINK_GROCERIES,groceries
+          RENT_AND_UTILITIES,home_utilities
+      - input: ref('spend_categories')
+        format: csv
+        rows: |
+          category,category_group,is_spend,description
+          gas,transport,true,x
+          restaurants,food,true,x
+          fast_food,food,true,x
+          home_utilities,home,true,x
+          groceries,food,true,x
+          uncategorized,other,true,x
+    expect:
+      rows:
+        - {transaction_id: gas, category: gas, category_source: keyword}
+        - {transaction_id: tst, category: restaurants, category_source: keyword}
+        - {transaction_id: tmo, category: home_utilities, category_source: plaid_primary}
+        - {transaction_id: sq, category: uncategorized, category_source: plaid_detailed}
+        - {transaction_id: det, category: groceries, category_source: plaid_detailed}
+
+  - name: daypart_from_local_time_and_unknown_without_it
+    model: int_transactions_enriched
+    given:
+      - input: ref('int_transactions_categorized')
+        rows:
+          # 2026-07-01 is a Wednesday. New York is UTC-4 in July.
+          - {transaction_id: m, purchase_date: 2026-07-01, authorized_at: "2026-07-01 12:30:00+00"}
+          - {transaction_id: a, purchase_date: 2026-07-01, authorized_at: "2026-07-01 16:00:00+00"}
+          - {transaction_id: e, purchase_date: 2026-07-01, authorized_at: "2026-07-01 21:00:00+00"}
+          # 01:30 UTC on the 2nd is 21:30 on the 1st in New York: evening, not late night.
+          - {transaction_id: e2, purchase_date: 2026-07-01, authorized_at: "2026-07-02 01:30:00+00"}
+          - {transaction_id: n, purchase_date: 2026-07-04, authorized_at: "2026-07-05 03:15:00+00"}
+          - {transaction_id: u, purchase_date: 2026-07-05, authorized_at: null}
+    expect:
+      rows:
+        - {transaction_id: m, purchase_hour: 8, purchase_daypart: morning, purchase_day_of_week: 3, is_weekend: false, purchase_week: 2026-06-29, purchase_month: 2026-07-01}
+        - {transaction_id: a, purchase_hour: 12, purchase_daypart: afternoon, purchase_day_of_week: 3, is_weekend: false, purchase_week: 2026-06-29, purchase_month: 2026-07-01}
+        - {transaction_id: e, purchase_hour: 17, purchase_daypart: evening, purchase_day_of_week: 3, is_weekend: false, purchase_week: 2026-06-29, purchase_month: 2026-07-01}
+        - {transaction_id: e2, purchase_hour: 21, purchase_daypart: evening, purchase_day_of_week: 3, is_weekend: false, purchase_week: 2026-06-29, purchase_month: 2026-07-01}
+        - {transaction_id: n, purchase_hour: 23, purchase_daypart: late_night, purchase_day_of_week: 6, is_weekend: true, purchase_week: 2026-06-29, purchase_month: 2026-07-01}
+        - {transaction_id: u, purchase_hour: null, purchase_daypart: unknown, purchase_day_of_week: 7, is_weekend: true, purchase_week: 2026-06-29, purchase_month: 2026-07-01}

@@ -51,6 +51,18 @@ the next daily run. Deploy order for changes: pipeline-monitor's `setup.sh` firs
 this repo's `update.sh` (see the deploy README's "pipeline-monitor" section).
 Watch: the sensors' effect on the daemon's idle CPU (the dashboard's amex page shows it).
 
+## Spending metrics (branch `metrics`, 2026-12-08, not deployed yet)
+
+- New `gas` category; more Plaid detailed codes mapped; generic keyword hints
+  (`category_keyword_hints.csv`, whole-word match) between Plaid detailed and Plaid primary.
+- `int_transactions_enriched`: week, month, day of week, local hour, daypart (`unknown`
+  without `authorized_datetime`).
+- Contract marts: weekly / monthly by category, category summary, time of day.
+- `amex-pipeline metrics-report`: offline HTML report (0600, `data/reports/`).
+- Synthetic data now carries times on ~75% of purchases plus gas and keyword-only merchants.
+- Open question on real data: how many Amex purchases come with `authorized_datetime`.
+  The report's "Time of day known" tile answers it.
+
 ## Next
 
 ### Phase 3: categorization quality
