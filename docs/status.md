@@ -91,6 +91,11 @@ Results on real data after deploy (dbt PASS=77 WARN=0 ERROR=0, 295 posted purcha
   general_shopping, 7 GENERAL_SERVICES_OTHER_GENERAL_SERVICES -> uncategorized. The fix
   is user rules: `sudo amex-run review-merchants`, then `sudo -e` the rules file, then
   `sudo amex-run load && sudo amex-run dbt build`.
+- 2026-12-08: Claude classified the 132 unruled merchants (names only, shared by the user)
+  and wrote rules that fix Plaid's mistakes, add a `subscriptions` category, and name
+  frequent merchants. Plaid's categories were mostly right, so the rest stay with Plaid.
+  The rules live in a private local repo, `~/projects/amex-labels` (no remote), and get
+  copied to the Pi with `scp` + `sudo install`.
 
 ## Next
 

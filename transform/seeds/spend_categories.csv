@@ -22,6 +22,7 @@ personal_care,health,true,Personal care services
 home_utilities,home,true,"Rent, utilities, phone and internet"
 home_goods,home,true,"Furniture, hardware and home repair"
 pets,home,true,Pet supplies and vets
+subscriptions,services,true,"Software, news, newsletters and memberships"
 services,services,true,Other services
 uncategorized,other,true,Spending no rule or Plaid category could place
 card_payment,non_spend,false,Payments to the card
