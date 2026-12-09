@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-11-22. Read this first when resuming work. Design background:
+Last updated: 2026-12-08. Read this first when resuming work. Design background:
 `docs/security.md` (threat model) and `docs/relationships.md` (how to join to other sources).
 
 ## Goal
@@ -20,8 +20,12 @@ those marts read-only. There are no cross-source joins in dbt.
 
 ## Deployed state (Raspberry Pi)
 
-- Running commit `696695f` (deployed 2026-12-04; first deployed `bfa94d5` on 2026-11-22). Later commits that change only docs
-  don't need a redeploy.
+- Running commit `a04aff4` (spending metrics, deployed 2026-12-08; earlier `696695f` on
+  2026-12-04 and `bfa94d5` on 2026-11-22). Later commits that change only docs don't need
+  a redeploy.
+- After the metrics deploy: `dbt build` PASS=77 WARN=0 ERROR=0 on real data (so under 10%
+  of spend is uncategorized), daemon restarted cleanly, `sudo amex-run metrics-report`
+  wrote `/opt/amex-pipeline/data/reports/spend-metrics.html`.
 - `amex-dagster-daemon` is enabled and running. The `amex_daily_schedule` is **on**:
   13:00 America/New_York (whoop-pipeline runs at 09:00).
 - `amex-dagster-web` is installed but stopped. Start it when needed and reach it through
@@ -51,7 +55,7 @@ the next daily run. Deploy order for changes: pipeline-monitor's `setup.sh` firs
 this repo's `update.sh` (see the deploy README's "pipeline-monitor" section).
 Watch: the sensors' effect on the daemon's idle CPU (the dashboard's amex page shows it).
 
-## Spending metrics (branch `metrics`, 2026-12-08, not deployed yet)
+## Spending metrics (commit `a04aff4`, deployed 2026-12-08)
 
 - New `gas` category; more Plaid detailed codes mapped; generic keyword hints
   (`category_keyword_hints.csv`, whole-word match) between Plaid detailed and Plaid primary.
@@ -61,7 +65,9 @@ Watch: the sensors' effect on the daemon's idle CPU (the dashboard's amex page s
 - `amex-pipeline metrics-report`: offline HTML report (0600, `data/reports/`).
 - Synthetic data now carries times on ~75% of purchases plus gas and keyword-only merchants.
 - Open question on real data: how many Amex purchases come with `authorized_datetime`.
-  The report's "Time of day known" tile answers it.
+  The report's "Time of day known" tile answers it (not yet reported back).
+- View the report: on the Pi `sudo install -o <user> -m 600 .../data/reports/spend-metrics.html ~/`,
+  `scp` it to the Mac, then delete the Pi copy. It holds real amounts: never commit or share it.
 
 ## Next
 
