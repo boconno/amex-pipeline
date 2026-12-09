@@ -20,8 +20,8 @@ those marts read-only. There are no cross-source joins in dbt.
 
 ## Deployed state (Raspberry Pi)
 
-- Running commit `4ebfa45` (metrics v2, deployed 2026-12-08; before it `a04aff4` the same
-  day, `696695f` on 2026-12-04 and `bfa94d5` on 2026-11-22). Later commits that change only docs don't need
+- Running commit `98a5446` (subscriptions category, deployed 2026-12-08; before it
+  `4ebfa45` and `a04aff4` the same day, `696695f` on 2026-12-04, `bfa94d5` on 2026-11-22). Later commits that change only docs don't need
   a redeploy.
 - After the metrics deploy: `dbt build` PASS=77 WARN=0 ERROR=0 on real data (so under 10%
   of spend is uncategorized), daemon restarted cleanly, `sudo amex-run metrics-report`
@@ -42,7 +42,7 @@ those marts read-only. There are no cross-source joins in dbt.
   The Mac's Plaid CLI config was deleted. Older Time Machine backups may still hold that
   file (risk accepted).
 - **Plaid client ID and secret:** only in `/etc/amex-pipeline/secrets.env` on the Pi.
-- **Category rules:** still the generic starter rules, at
+- **Category rules:** 60 rules from `~/projects/amex-labels` (the old file is kept as `.bak`), at
   `/opt/amex-pipeline/data/labels/category_rules.csv` on the Pi.
 
 ## pipeline-monitor status file (deployed 2026-12-04)
@@ -96,6 +96,9 @@ Results on real data after deploy (dbt PASS=77 WARN=0 ERROR=0, 295 posted purcha
   frequent merchants. Plaid's categories were mostly right, so the rest stay with Plaid.
   The rules live in a private local repo, `~/projects/amex-labels` (no remote), and get
   copied to the Pi with `scp` + `sudo install`.
+  Deployed with `98a5446`: 60 rules, dbt PASS=77. Sources: 203 rule, 87 plaid_detailed,
+  5 keyword; 0 uncategorized; 7 purchases left in general_shopping catch-alls. Two guesses
+  to verify are noted in `~/projects/amex-labels` (real merchant names stay out of this repo).
 
 ## Next
 
