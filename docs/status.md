@@ -137,8 +137,9 @@ Results on real data after deploy (dbt PASS=77 WARN=0 ERROR=0, 295 posted purcha
   is the wake-up date; see `docs/relationships.md`.
 
 ### Later / optional
-- One-time CSV backfill of older history from Amex's website (deferred: API data only for
-  now). The plan was a second staging source, joined to Plaid data at a cutover date.
+- No CSV backfill (decided 2026-12-09): history starts at the first Plaid sync (about 90
+  days before 2026-11-22) and grows on the Pi from there, since synced pages are never
+  deleted.
 - Step count isn't in either source (WHOOP's API doesn't expose it here). It would need
   another source, such as Apple Health.
 - If the Trial ends or a paid plan is chosen, `liabilities` on the Item would also be
