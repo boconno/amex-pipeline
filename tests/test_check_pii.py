@@ -105,7 +105,8 @@ def test_the_repo_itself_is_clean():
         ["git", "ls-files"], cwd=SCRIPT.parent.parent, capture_output=True, text=True, check=True
     ).stdout.split()
     root = SCRIPT.parent.parent
+    skipped = {"uv.lock", "tests/test_check_pii.py"}  # same exclusions as the hook
     problems = [
-        p for name in files if name != "uv.lock" for p in check_pii.find_problems(root / name, [])
+        p for name in files if name not in skipped for p in check_pii.find_problems(root / name, [])
     ]
     assert problems == []
