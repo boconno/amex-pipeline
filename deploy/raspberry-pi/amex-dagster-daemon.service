@@ -37,6 +37,8 @@ ProtectSystem=strict
 ReadWritePaths=/opt/amex-pipeline/data /opt/amex-pipeline/transform/target
 # pipeline-monitor's status folder. The leading '-': start even if it doesn't exist yet.
 ReadWritePaths=-/var/lib/pipeline-status/amex
+# pipeline-monitor's summary folder (chart totals), also optional.
+ReadWritePaths=-/var/lib/pipeline-summary/amex
 ProtectHome=yes
 PrivateTmp=yes
 PrivateDevices=yes

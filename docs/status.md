@@ -49,6 +49,17 @@ those marts read-only. There are no cross-source joins in dbt.
 - **Category rules:** 60 rules from `~/projects/amex-labels` (the old file is kept as `.bak`), at
   `/opt/amex-pipeline/data/labels/category_rules.csv` on the Pi.
 
+## pipeline-monitor chart totals (built 2026-12-09, not deployed)
+
+A last step in the daily job, `pipeline_monitor_summary` (`orchestration/summary.py`),
+writes totals for pipeline-monitor's data charts to `AMEX_SUMMARY_DIR`
+(`/var/lib/pipeline-summary/amex`): net spend per day and category (90 days), per week
+and category (52 weeks), and per month (24). Totals only, categories as keys, never a
+transaction or merchant; checked in tests against pipeline-monitor's own validator. Both
+units got an optional `ReadWritePaths` for the folder. Deploy after pipeline-monitor's
+`setup.sh` (step 8 of its plan), then `update.sh` here; note the one-time fetch +
+`reset --hard` (see "Deployed state").
+
 ## pipeline-monitor status file (deployed 2026-12-04)
 
 Run-status sensors write a values-free status file for the `~/projects/pipeline-monitor`

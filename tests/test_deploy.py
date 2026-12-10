@@ -41,6 +41,7 @@ def test_services_run_sandboxed_as_the_service_user(service):
     assert unit["ReadWritePaths"] == [
         "/opt/amex-pipeline/data /opt/amex-pipeline/transform/target",
         "-/var/lib/pipeline-status/amex",  # optional: pipeline-monitor's status folder
+        "-/var/lib/pipeline-summary/amex",  # optional: pipeline-monitor's chart totals
     ]
     assert unit["EnvironmentFile"] == [
         "/etc/amex-pipeline/settings.env",

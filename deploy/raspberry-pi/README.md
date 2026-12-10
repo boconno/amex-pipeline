@@ -18,6 +18,7 @@ unattended-upgrades). This guide opens no ports and adds no firewall rules.
 | Plaid client ID and secret | `/etc/amex-pipeline/secrets.env` | root only (0600); systemd hands them to the service |
 | Non-secret settings | `/etc/amex-pipeline/settings.env` (from `settings.env` here) | everyone |
 | Status for pipeline-monitor: run times, results, counts | `/var/lib/pipeline-status/amex/status.json` | `amex` and the `pipeline-status` group (0640) |
+| Chart totals for pipeline-monitor: spend per day/week and category, per month | `/var/lib/pipeline-summary/amex/summary.json` | `amex` and the `pipeline-summary` group (0640) |
 
 - **`amex`** is a system user with no password and no login shell.
 - **`amex-dagster-daemon`** starts at boot and runs the daily schedule (13:00
@@ -177,6 +178,22 @@ breaks.
 
 Check (Pi): `sudo ls -l /var/lib/pipeline-status/amex/` after the next run, then `sudo -u monitor pipelines`.
 *Safe to paste:* both.
+
+### Chart totals
+
+The daily job's last step, `pipeline_monitor_summary`, writes
+`/var/lib/pipeline-summary/amex/summary.json` for pipeline-monitor's charts: net spend per
+day and category (last 90 days), per week and category (last 52 weeks), and per month (last
+24). **Totals only**: no transactions, merchants, descriptions or IDs. The data stays on
+the Pi; the Mac app fetches it over a locked key and keeps it in memory only. A problem
+writing it is logged and never fails the run. See `src/amex_pipeline/orchestration/summary.py`.
+
+Same order as above: pipeline-monitor's `setup.sh` (which creates the folder) first, then
+`update.sh` here.
+
+Check (Pi), after the next run: `sudo -u monitor-data pipeline-summaries`.
+*Safe to paste:* that table (series names, point counts, date ranges). **Never paste
+`summary.json` or `pipeline-summaries --json`:** they hold your real totals.
 
 ## If the token or SD card is lost
 

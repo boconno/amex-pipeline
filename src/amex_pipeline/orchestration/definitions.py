@@ -13,8 +13,9 @@ from amex_pipeline.orchestration.dbt import amex_dbt
 from amex_pipeline.orchestration.resources import AmexData
 from amex_pipeline.orchestration.schedule import daily_job, daily_schedule
 from amex_pipeline.orchestration.status import STATUS_SENSORS
+from amex_pipeline.orchestration.summary import pipeline_monitor_summary
 
-ALL_ASSETS = [RULES_FILE, plaid_sync_pages, raw_tables, amex_dbt]
+ALL_ASSETS = [RULES_FILE, plaid_sync_pages, raw_tables, amex_dbt, pipeline_monitor_summary]
 
 defs = Definitions(
     assets=ALL_ASSETS,
