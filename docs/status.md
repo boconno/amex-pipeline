@@ -14,15 +14,19 @@ those marts read-only. There are no cross-source joins in dbt.
 
 | Phase | What | Commit |
 |---|---|---|
-| 1 | Guardrails (gitignore, gitleaks, CI, Claude deny rules), seeded synthetic Plaid data, loader, dbt staging → intermediate → marts, contract marts with enforced contracts, dbt unit tests, leak tests | `db0ecc2` |
-| 2 | Plaid client + cursor-based `/transactions/sync` (atomic page saves, mutation restarts), token in Keychain or 0600 file, `auth` commands, Dagster assets, quiet dbt, daily schedule | `db0ecc2` |
-| 4 | Raspberry Pi deployment: `amex` user, sandboxed units, 1 GB cap, UI on demand at 127.0.0.1:3001, `amex-run`, bundle-based updates, deploy tests | `bfa94d5` |
+| 1 | Guardrails (gitignore, gitleaks, CI, Claude deny rules), seeded synthetic Plaid data, loader, dbt staging → intermediate → marts, contract marts with enforced contracts, dbt unit tests, leak tests | `a33f02e` |
+| 2 | Plaid client + cursor-based `/transactions/sync` (atomic page saves, mutation restarts), token in Keychain or 0600 file, `auth` commands, Dagster assets, quiet dbt, daily schedule | `a33f02e` |
+| 4 | Raspberry Pi deployment: `amex` user, sandboxed units, 1 GB cap, UI on demand at 127.0.0.1:3001, `amex-run`, bundle-based updates, deploy tests | `69315d4` |
 
 ## Deployed state (Raspberry Pi)
 
-- Running commit `98a5446` (subscriptions category, deployed 2026-12-08; before it
-  `4ebfa45` and `a04aff4` the same day, `696695f` on 2026-12-04, `bfa94d5` on 2026-11-22). Later commits that change only docs don't need
-  a redeploy.
+- Running commit `d741a87` (subscriptions category, deployed 2026-12-08; before it
+  `62ad918` and `924dc6c` the same day, `0eddb10` on 2026-12-04, `69315d4` on 2026-11-22).
+  Later commits that change only docs don't need a redeploy.
+- 2026-12-09: history was rewritten to change the commit author name, so every commit ID
+  changed (the IDs above are the new ones; the Pi still shows the old ID `98a5446` for
+  `d741a87`). The next Pi update can't fast-forward: use fetch + `reset --hard` instead of
+  `update.sh` that once. Never delete `/opt/amex-pipeline` to re-clone: `data/` lives in it.
 - After the metrics deploy: `dbt build` PASS=77 WARN=0 ERROR=0 on real data (so under 10%
   of spend is uncategorized), daemon restarted cleanly, `sudo amex-run metrics-report`
   wrote `/opt/amex-pipeline/data/reports/spend-metrics.html`.
@@ -49,13 +53,13 @@ those marts read-only. There are no cross-source joins in dbt.
 
 Run-status sensors write a values-free status file for the `~/projects/pipeline-monitor`
 dashboard (`orchestration/status.py`, `AMEX_STATUS_DIR` in `settings.env`, an optional
-`ReadWritePaths` in both units). Deployed with commit `696695f`: daemon running, no errors
+`ReadWritePaths` in both units). Deployed with commit `0eddb10`: daemon running, no errors
 after restart, `systemd-analyze security` still **3.0 OK**. The first file appears after
 the next daily run. Deploy order for changes: pipeline-monitor's `setup.sh` first, then
 this repo's `update.sh` (see the deploy README's "pipeline-monitor" section).
 Watch: the sensors' effect on the daemon's idle CPU (the dashboard's amex page shows it).
 
-## Spending metrics (commit `a04aff4`, deployed 2026-12-08)
+## Spending metrics (commit `924dc6c`, deployed 2026-12-08)
 
 - New `gas` category; more Plaid detailed codes mapped; generic keyword hints
   (`category_keyword_hints.csv`, whole-word match) between Plaid detailed and Plaid primary.
@@ -69,7 +73,7 @@ Watch: the sensors' effect on the daemon's idle CPU (the dashboard's amex page s
 - View the report: on the Pi `sudo install -o <user> -m 600 .../data/reports/spend-metrics.html ~/`,
   `scp` it to the Mac, then delete the Pi copy. It holds real amounts: never commit or share it.
 
-## Metrics v2 (commit `4ebfa45`, deployed 2026-12-08)
+## Metrics v2 (commit `62ad918`, deployed 2026-12-08)
 
 First real report: every purchase had a time, all in the evening, which means Amex sends
 `authorized_datetime` as midnight UTC placeholders. Plaid's broad guess covered about a
@@ -96,7 +100,7 @@ Results on real data after deploy (dbt PASS=77 WARN=0 ERROR=0, 295 posted purcha
   frequent merchants. Plaid's categories were mostly right, so the rest stay with Plaid.
   The rules live in a private local repo, `~/projects/amex-labels` (no remote), and get
   copied to the Pi with `scp` + `sudo install`.
-  Deployed with `98a5446`: 60 rules, dbt PASS=77. Sources: 203 rule, 87 plaid_detailed,
+  Deployed with `d741a87`: 60 rules, dbt PASS=77. Sources: 203 rule, 87 plaid_detailed,
   5 keyword; 0 uncategorized; 7 purchases left in general_shopping catch-alls. Two guesses
   to verify are noted in `~/projects/amex-labels` (real merchant names stay out of this repo).
 
