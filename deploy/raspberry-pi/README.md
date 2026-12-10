@@ -46,8 +46,9 @@ free disk space.
 
 ## 1. Copy the code over (Mac, then Pi)
 
-The repository has no GitHub remote, so the code travels as a git bundle. A bundle
-holds committed files only, never `data/`, `.env` or anything git-ignored.
+The Pi doesn't pull from GitHub (that would need a GitHub credential on the Pi), so the
+code travels as a git bundle made from a commit that's already pushed. A bundle holds
+committed files only, never `data/`, `.env` or anything git-ignored.
 ```sh
 git -C ~/projects/amex-pipeline bundle create ~/amex-pipeline.bundle HEAD main   # Mac
 scp ~/amex-pipeline.bundle <user>@<pi>.local:                                # Mac

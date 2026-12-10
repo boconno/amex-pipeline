@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Personal credit card transactions pipeline: Plaid -> DuckDB -> dbt, orchestrated by Dagster"
 readme = "README.md"
 authors = [
-    { name = "Blake", email = "40578009+boconno@users.noreply.github.com" }
+    { name = "boconno", email = "40578009+boconno@users.noreply.github.com" }
 ]
 requires-python = ">=3.13"
 dependencies = [

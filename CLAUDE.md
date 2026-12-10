@@ -56,5 +56,10 @@ Update it when a phase finishes or the deployment changes.
   `amex`, sandboxed units, nothing bound beyond 127.0.0.1, no work near 09:00
   America/New_York. Never touch whoop-pipeline's files, user or services.
 - Changes to logging, errors, Dagster assets or deployment need `tests/test_leaks.py`
-  passing plus gitleaks (`uv run pre-commit run --all-files`) before commit. No user
-  names, hostnames, IPs or emails in committed files.
+  passing plus gitleaks (`uv run pre-commit run --all-files`) before commit.
+- **No personal details in git, ever** (the repo is on GitHub, private): no names, user
+  names, hostnames, IPs, emails, real merchant names, amounts or other real-data details, in
+  files or commit messages. Real data stays on the Pi; real rules stay in
+  `~/projects/amex-labels`. The `check-pii` pre-commit hook enforces this using private
+  lists outside the repo (`~/.config/amex-pipeline/`); never bypass it with `--no-verify`,
+  and never move those lists into the repo.
