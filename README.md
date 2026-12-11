@@ -1,11 +1,27 @@
 # amex-pipeline
 
-Personal credit card transactions pipeline: Plaid → DuckDB → dbt, built like
-whoop-pipeline. It publishes documented daily contract marts that a local analysis agent
-can compare with WHOOP data, without any cross-source joins baked into dbt
-(see `docs/relationships.md`). Security model: `docs/security.md`.
+A personal data pipeline for my credit card spending. It pulls American Express
+transactions through [Plaid](https://plaid.com) (a bank-data API), stores them in
+[DuckDB](https://duckdb.org), and uses [dbt](https://www.getdbt.com) to categorize them
+and build daily, weekly and monthly spending tables. It runs every day on a Raspberry Pi,
+scheduled by [Dagster](https://dagster.io).
+
+> **All data in this repository is synthetic.** Real transactions, tokens and merchant
+> names never leave the machine running the pipeline.
+
+**Why:** to see where the money goes (by category, time of day and day of week) and,
+later, to compare spending with sleep and recovery from my
+[whoop-pipeline](https://github.com/boconno/whoop-pipeline). The final tables are
+*contracts*: fixed, documented shapes (one row per day per category, for example) that a
+local analysis agent can rely on. The two sources are deliberately not joined inside dbt;
+[`docs/relationships.md`](docs/relationships.md) describes how they line up instead.
+
+**Built with:** Python, uv, Plaid, DuckDB, dbt, Dagster, systemd. Security model:
+[`docs/security.md`](docs/security.md).
 
 ## Try it on synthetic data
+
+No Plaid account needed:
 
 ```sh
 uv sync
@@ -15,6 +31,8 @@ uv run pytest
 ```
 
 ## Real data (Plaid)
+
+Needs Plaid API credentials in a git-ignored `.env` and an access token for your card.
 
 ```sh
 uv run amex-pipeline auth set-token        # paste the access token when asked (not echoed)
@@ -33,6 +51,9 @@ amounts, so don't share it. On sample data: `uv run amex-pipeline metrics-report
 
 ## Models
 
+Data moves through dbt in layers: *staging* cleans what Plaid sends, *intermediate* adds
+categories and dates, and *marts* are the final tables.
+
 | Layer | Model | |
 |---|---|---|
 | staging | `stg_plaid__transaction_events` | Typed sync events in Plaid's order |
@@ -50,13 +71,11 @@ amounts, so don't share it. On sample data: `uv run amex-pipeline metrics-report
 
 ## Roadmap
 
-Current state and next steps: `docs/status.md`.
-
-
 1. ✅ Guardrails, synthetic data, loader, dbt models, unit and leak tests
 2. ✅ Plaid fetch (`/transactions/sync` with a saved cursor; token in Keychain or a 0600 file) and Dagster assets (daily at 13:00 America/New_York, off by default)
 3. Per-transaction classifier (scikit-learn, local) between rules and Plaid's category
 4. ✅ Raspberry Pi deployment (`deploy/raspberry-pi/`: own `amex` user, sandboxed systemd, 1 GB cap, 13:00)
 5. Read-only snapshots and the local analysis agent
 
-Phase 3 (classifier) is next; see `docs/status.md`.
+Phase 3 (classifier) is next. Current state and next steps:
+[`docs/status.md`](docs/status.md).
