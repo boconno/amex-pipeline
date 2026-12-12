@@ -38,6 +38,8 @@ ReadWritePaths=/opt/amex-pipeline/data /opt/amex-pipeline/transform/target
 ReadWritePaths=-/var/lib/pipeline-status/amex
 # pipeline-monitor's summary folder (chart totals), also optional.
 ReadWritePaths=-/var/lib/pipeline-summary/amex
+# The data platform's Parquet handoff folder, also optional.
+ReadWritePaths=-/var/lib/platform-export/amex
 ProtectHome=yes
 PrivateTmp=yes
 PrivateDevices=yes

@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-12-08. Read this first when resuming work. Design background:
+Last updated: 2026-12-12. Read this first when resuming work. Design background:
 `docs/security.md` (threat model) and `docs/relationships.md` (how to join to other sources).
 
 ## Goal
@@ -48,6 +48,18 @@ those marts read-only. There are no cross-source joins in dbt.
 - **Plaid client ID and secret:** only in `/etc/amex-pipeline/secrets.env` on the Pi.
 - **Category rules:** 60 rules from `~/projects/amex-labels` (the old file is kept as `.bak`), at
   `/opt/amex-pipeline/data/labels/category_rules.csv` on the Pi.
+
+## Data platform export (built 2026-12-12, not deployed)
+
+Part of the platform in `~/projects/insights` (plan step 4; ADRs 003, 008).
+- Sensitivity tags on every contract-mart column (`canonical_merchant` restricted).
+- `platform_export` asset: `fct_daily_spend_by_category` as Parquet in
+  `AMEX_EXPORT_DIR`, internal columns only, mode 0640, atomic. Skips while the folder is
+  missing; once it exists, a failed export fails the run.
+- Deploy files: `AMEX_EXPORT_DIR=/var/lib/platform-export/amex` in `settings.env`,
+  optional `ReadWritePaths` in both units. The folder (`root` 0755 parent; `amex` folder
+  owned `amex:platform-export`, 2750) is created by the platform's setup in insights plan
+  step 6, and this commit deploys in that same Pi session.
 
 ## pipeline-monitor chart totals (built 2026-12-09, not deployed)
 

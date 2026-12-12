@@ -21,6 +21,12 @@ The weekly, monthly and summary marts are aggregates of `fct_daily_spend_by_cate
 their totals always match it. For averages, use complete periods only: the first and last
 week or month of the data are usually partial.
 
+Every contract-mart column is tagged `meta.sensitivity`: `internal` (real values allowed
+on the owner's own screens) or `restricted` (never served: `canonical_merchant`). Only
+`fct_daily_spend_by_category` is exported to the data platform, as Parquet with its
+internal columns (`orchestration/export.py`, insights ADR 003 and 008). The platform's
+semantic layer computes weekly and monthly figures from it.
+
 `marts.fct_transactions` is **private**. It isn't a contract mart and the agent must not
 read it: its `description` and `merchant_name` are free text written by third parties.
 

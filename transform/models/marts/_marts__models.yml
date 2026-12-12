@@ -37,31 +37,38 @@ models:
             columns: [spend_date, category]
     columns:
       - name: spend_date
+        meta: {sensitivity: internal}
         data_type: date
         constraints: [{type: not_null}]
       - name: category
+        meta: {sensitivity: internal}
         data_type: varchar
         description: One of reference.spend_categories where is_spend.
         constraints: [{type: not_null}]
       - name: category_group
+        meta: {sensitivity: internal}
         data_type: varchar
         description: Coarser group (food, shopping, transport, ...).
       - name: purchase_count
+        meta: {sensitivity: internal}
         data_type: integer
         description: Number of purchases (positive amounts). Often a better behavior signal than dollars.
         data_tests:
           - non_negative
       - name: gross_spend
+        meta: {sensitivity: internal}
         data_type: decimal(12,2)
         description: Sum of purchases, USD.
         data_tests:
           - non_negative
       - name: refunds
+        meta: {sensitivity: internal}
         data_type: decimal(12,2)
         description: Sum of refunds, USD, as a positive number.
         data_tests:
           - non_negative
       - name: net_spend
+        meta: {sensitivity: internal}
         data_type: decimal(12,2)
         description: gross_spend - refunds. Can be negative on a day with a large refund.
 
@@ -86,18 +93,23 @@ models:
             columns: [spend_date, canonical_merchant]
     columns:
       - name: spend_date
+        meta: {sensitivity: internal}
         data_type: date
         constraints: [{type: not_null}]
       - name: canonical_merchant
+        meta: {sensitivity: restricted}
         data_type: varchar
         constraints: [{type: not_null}]
       - name: category
+        meta: {sensitivity: internal}
         data_type: varchar
       - name: purchase_count
+        meta: {sensitivity: internal}
         data_type: integer
         data_tests:
           - non_negative
       - name: net_spend
+        meta: {sensitivity: internal}
         data_type: decimal(12,2)
 
   - name: fct_weekly_spend_by_category
@@ -115,30 +127,39 @@ models:
             columns: [week_start, category]
     columns:
       - name: week_start
+        meta: {sensitivity: internal}
         data_type: date
         description: First day of the week (Monday).
         constraints: [{type: not_null}]
       - name: category
+        meta: {sensitivity: internal}
         data_type: varchar
         constraints: [{type: not_null}]
       - name: category_group
+        meta: {sensitivity: internal}
         data_type: varchar
       - name: days_in_data
+        meta: {sensitivity: internal}
         data_type: integer
         description: Days of this week inside the data's date range.
       - name: is_complete
+        meta: {sensitivity: internal}
         data_type: boolean
         description: Every day of the week is inside the data range. Average over these only.
       - name: purchase_count
+        meta: {sensitivity: internal}
         data_type: integer
         data_tests: [non_negative]
       - name: gross_spend
+        meta: {sensitivity: internal}
         data_type: decimal(12,2)
         data_tests: [non_negative]
       - name: refunds
+        meta: {sensitivity: internal}
         data_type: decimal(12,2)
         data_tests: [non_negative]
       - name: net_spend
+        meta: {sensitivity: internal}
         data_type: decimal(12,2)
 
   - name: fct_monthly_spend_by_category
@@ -156,30 +177,39 @@ models:
             columns: [month_start, category]
     columns:
       - name: month_start
+        meta: {sensitivity: internal}
         data_type: date
         description: First day of the month.
         constraints: [{type: not_null}]
       - name: category
+        meta: {sensitivity: internal}
         data_type: varchar
         constraints: [{type: not_null}]
       - name: category_group
+        meta: {sensitivity: internal}
         data_type: varchar
       - name: days_in_data
+        meta: {sensitivity: internal}
         data_type: integer
         description: Days of this month inside the data's date range.
       - name: is_complete
+        meta: {sensitivity: internal}
         data_type: boolean
         description: Every day of the month is inside the data range. Average over these only.
       - name: purchase_count
+        meta: {sensitivity: internal}
         data_type: integer
         data_tests: [non_negative]
       - name: gross_spend
+        meta: {sensitivity: internal}
         data_type: decimal(12,2)
         data_tests: [non_negative]
       - name: refunds
+        meta: {sensitivity: internal}
         data_type: decimal(12,2)
         data_tests: [non_negative]
       - name: net_spend
+        meta: {sensitivity: internal}
         data_type: decimal(12,2)
 
   - name: fct_category_spend_summary
@@ -196,40 +226,53 @@ models:
       grain: [category]
     columns:
       - name: category
+        meta: {sensitivity: internal}
         data_type: varchar
         constraints: [{type: not_null}]
         data_tests: [unique]
       - name: category_group
+        meta: {sensitivity: internal}
         data_type: varchar
       - name: purchase_count
+        meta: {sensitivity: internal}
         data_type: integer
         data_tests: [non_negative]
       - name: gross_spend
+        meta: {sensitivity: internal}
         data_type: decimal(12,2)
         data_tests: [non_negative]
       - name: refunds
+        meta: {sensitivity: internal}
         data_type: decimal(12,2)
         data_tests: [non_negative]
       - name: net_spend
+        meta: {sensitivity: internal}
         data_type: decimal(12,2)
       - name: share_of_net_spend
+        meta: {sensitivity: internal}
         data_type: double
         description: This category's net_spend / all categories' net_spend (0 to 1).
       - name: avg_purchase
+        meta: {sensitivity: internal}
         data_type: decimal(12,2)
         description: gross_spend / purchase_count. Null with no purchases.
       - name: complete_weeks
+        meta: {sensitivity: internal}
         data_type: integer
         description: Number of complete weeks the weekly averages use.
       - name: avg_weekly_net_spend
+        meta: {sensitivity: internal}
         data_type: decimal(12,2)
         description: Mean net_spend over complete weeks. Null when there are none.
       - name: avg_weekly_purchases
+        meta: {sensitivity: internal}
         data_type: double
       - name: complete_months
+        meta: {sensitivity: internal}
         data_type: integer
         description: Number of complete months the monthly average uses.
       - name: avg_monthly_net_spend
+        meta: {sensitivity: internal}
         data_type: decimal(12,2)
         description: Mean net_spend over complete months. Null when there are none.
 
@@ -257,12 +300,15 @@ models:
             columns: [day_of_week, daypart, category]
     columns:
       - name: day_of_week
+        meta: {sensitivity: internal}
         data_type: integer
         description: ISO day of week of the purchase date, 1 = Monday ... 7 = Sunday.
         constraints: [{type: not_null}]
       - name: is_weekend
+        meta: {sensitivity: internal}
         data_type: boolean
       - name: daypart
+        meta: {sensitivity: internal}
         data_type: varchar
         constraints: [{type: not_null}]
         data_tests:
@@ -270,15 +316,20 @@ models:
               arguments:
                 values: [morning, afternoon, evening, late_night, unknown]
       - name: category
+        meta: {sensitivity: internal}
         data_type: varchar
         constraints: [{type: not_null}]
       - name: category_group
+        meta: {sensitivity: internal}
         data_type: varchar
       - name: purchase_count
+        meta: {sensitivity: internal}
         data_type: integer
         data_tests: [non_negative]
       - name: gross_spend
+        meta: {sensitivity: internal}
         data_type: decimal(12,2)
         data_tests: [non_negative]
       - name: net_spend
+        meta: {sensitivity: internal}
         data_type: decimal(12,2)

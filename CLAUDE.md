@@ -39,6 +39,21 @@ Update it when a phase finishes or the deployment changes.
   mart. `amex-pipeline metrics-report` writes a local HTML report (real amounts, 0600,
   under `data/reports/`; only its path is logged).
 
+## Joining the platform
+
+This repo is a domain of the personal data platform. System decisions live in
+`~/projects/insights/docs/adr/`; use the `data-platform` skill when changing marts,
+contracts or anything published.
+
+- Every contract-mart column carries `meta: {sensitivity: internal|restricted}`
+  (`tests/test_export.py` fails an untagged one). Free text, merchant names and IDs are
+  `restricted`.
+- `platform_export` writes the grain mart as Parquet to `AMEX_EXPORT_DIR`
+  (`/var/lib/platform-export/amex` on the Pi): internal columns only, atomic, 0640.
+  A contract change also updates `insights/contracts/amex/` and its staging view.
+- Metrics are defined once in insights' semantic layer (ADR 014), not here. The
+  pipeline-monitor summary stays until the dashboard reads the metrics API.
+
 ## Security (full version: docs/security.md)
 
 - Develop and test against synthetic data only. Never read `.env*`, `data/`, `*.duckdb`,
